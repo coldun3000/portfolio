@@ -1,0 +1,41 @@
+{
+  "sms_service": {
+    "provider": "sms-activate",
+    "api_key": "YOUR_SMS_ACTIVATE_API_KEY",
+    "country": "0",
+    "operator": "any"
+  },
+  "captcha_service": {
+    "provider": "capmonster",
+    "api_key": "YOUR_CAPMONSTER_API_KEY"
+  },
+  "proxies": {
+    "enabled": false,
+    "list": []
+  },
+  "registration": {
+    "domains": ["yandex.ru", "mail.ru"],
+    "yandex_domain_pdd": "",
+    "yandex_pdd_token": "",
+    "default_password": "SecurePassword123!"
+  },
+  "dzen": {
+    "targets": [
+      "https://dzen.ru/a/Z..."
+    ],
+    "duration_min": 30,
+    "duration_max": 60,
+    "threads": 1
+  },
+  "youtube": {
+    "targets": [
+      "https://www.youtube.com/watch?v=..."
+    ],
+    "search_keywords": ["cool coding tutorial", "python automated bot"],
+    "channel_name": "MyTechChannel",
+    "watch_duration_min": 60,
+    "watch_duration_max": 180,
+    "login_required": false,
+    "threads": 1
+  }
+}

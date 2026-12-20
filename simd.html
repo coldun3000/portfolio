@@ -1,0 +1,2303 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>СИМД // Экзаменационный тренажёр</title>
+  <meta name="description" content="Измерения в СВЧ/КВЧ, оптическом диапазоне и тестирование ЦС/МПС • 10 билетов">
+  <!-- Telegram Mini App SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Local KaTeX with CDN Fallback -->
+  <link rel="stylesheet" href="./katex/katex.min.css">
+  <script src="./katex/katex.min.js"></script>
+  <script src="./katex/contrib/auto-render.min.js"></script>
+  <script>
+    if (!window.katex) {
+      document.write('<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">');
+      document.write('<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"><\/script>');
+      document.write('<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"><\/script>');
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Unbounded:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #090a0f;
+      --surface: #12131c;
+      --surface-2: #1a1c29;
+      --surface-3: #232638;
+      --border: #2c3047;
+      --border-bright: #3d4363;
+      --accent: #b366ff;
+      --accent-dim: rgba(255, 255, 255, 0.08);
+      --text: #d8dbe8;
+      --text-dim: #7f85a3;
+      --text-bright: #ffffff;
+      --correct: #00ff88;
+      --correct-dim: rgba(0, 255, 136, 0.12);
+      --wrong: #ff3366;
+      --wrong-dim: rgba(255, 51, 102, 0.12);
+      --missed: #ffaa00;
+      --missed-dim: rgba(255, 170, 0, 0.12);
+      --mono: 'JetBrains Mono', 'Cambria Math', monospace;
+      --display: 'Unbounded', sans-serif;
+    }
+    body {
+      font-family: var(--mono);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+    #accessScreen {
+      position: fixed; inset: 0; z-index: 8000;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--bg); padding: 24px;
+    }
+    #accessScreen.hidden { display: none; }
+    .ac-box {
+      max-width: 380px; width: 100%;
+      background: var(--surface); border: 2px solid var(--border);
+      padding: 28px 24px; text-align: center;
+    }
+    .ac-icon { font-size: 2.2rem; margin-bottom: 12px; }
+    .ac-title { font-family: var(--display); font-size: 1rem; color: var(--text-bright); margin-bottom: 8px; }
+    .ac-sub { font-size: 0.8rem; color: var(--text-dim); margin-bottom: 18px; }
+    .ac-btn {
+      display: inline-block; background: var(--accent); color: #000;
+      text-decoration: none; border: none; font-family: var(--display);
+      font-size: 0.78rem; font-weight: 700; padding: 12px 20px; text-transform: uppercase;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 2px solid var(--border);
+      padding: 16px 20px;
+    }
+    .header-content {
+      max-width: 900px; margin: 0 auto;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    }
+    .header-title h1 {
+      font-family: var(--display); font-size: 1.15rem; font-weight: 800; color: var(--text-bright);
+    }
+    .header-title h1 span { color: var(--accent); margin: 0 4px; }
+    .header-sub { font-size: 0.7rem; color: var(--text-dim); margin-top: 3px; }
+    .reset-btn {
+      background: none; border: 1px solid var(--border); color: var(--text-dim);
+      font-family: var(--mono); font-size: 0.65rem; padding: 6px 10px;
+      text-transform: uppercase; letter-spacing: 0.08em; transition: all 0.2s;
+    }
+    .reset-btn:hover { color: var(--accent); border-color: var(--accent); }
+    .container { max-width: 900px; margin: 0 auto; padding: 20px 16px 48px; }
+    .stats {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px;
+    }
+    .stat-cell {
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 12px 8px; text-align: center;
+    }
+    .stat-num { font-family: var(--display); font-size: 1.25rem; font-weight: 800; color: var(--text-bright); }
+    .stat-num.s-ok { color: var(--correct); }
+    .stat-num.s-err { color: var(--wrong); }
+    .stat-num.s-pct { color: var(--accent); }
+    .stat-lbl { font-size: 0.65rem; color: var(--text-dim); text-transform: uppercase; margin-top: 2px; }
+    .modes {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px;
+    }
+    .mode-btn {
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      font-family: var(--mono); font-size: 0.72rem; font-weight: 600;
+      padding: 10px 8px; text-transform: lowercase; transition: all 0.15s;
+    }
+    .mode-btn:hover { border-color: var(--border-bright); color: var(--text-bright); }
+    .mode-btn.active { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 700; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    .tickets-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 10px;
+    }
+    .ticket-card {
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 14px; cursor: pointer; transition: all 0.15s;
+    }
+    .ticket-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .ticket-num { font-family: var(--display); font-size: 0.88rem; font-weight: 700; color: var(--accent); margin-bottom: 6px; }
+    .ticket-desc { font-size: 0.72rem; color: var(--text-dim); line-height: 1.4; }
+    .quiz-card {
+      background: var(--surface); border: 2px solid var(--border); padding: 20px;
+    }
+    .quiz-meta {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      font-size: 0.75rem; color: var(--text-dim); margin-bottom: 10px; flex-wrap: wrap;
+    }
+    .quiz-ticket { color: var(--accent); font-weight: 700; }
+    .progress-bar-bg { height: 4px; background: var(--surface-3); margin-bottom: 18px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.25s; }
+    .question-type-badge {
+      display: inline-block; font-size: 0.65rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      padding: 3px 8px; border: 1px solid var(--border-bright);
+      color: var(--accent); margin-bottom: 10px;
+    }
+    .question-title {
+      font-size: 0.96rem; font-weight: 600; color: var(--text-bright);
+      margin-bottom: 18px; line-height: 1.55;
+    }
+    .options-list { display: flex; flex-direction: column; gap: 10px; }
+    .option-item {
+      display: flex; align-items: flex-start; gap: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 13px 14px; cursor: pointer; transition: all 0.15s;
+      font-size: 0.85rem; color: var(--text);
+    }
+    .option-item:hover:not(.locked) { border-color: var(--border-bright); background: var(--surface-3); }
+    .option-item.selected { border-color: var(--accent); background: var(--accent-dim); color: var(--text-bright); }
+    .option-item.correct { border-color: var(--correct); background: var(--correct-dim); color: var(--text-bright); }
+    .option-item.wrong { border-color: var(--wrong); background: var(--wrong-dim); color: var(--text-bright); }
+    .option-item.missed { border-color: var(--missed); background: var(--missed-dim); color: var(--text-bright); }
+    .opt-letter {
+      flex-shrink: 0; font-family: var(--display); font-size: 0.72rem; font-weight: 700;
+      color: var(--accent); min-width: 22px; margin-top: 2px;
+    }
+    .option-item.correct .opt-letter { color: var(--correct); }
+    .option-item.wrong .opt-letter { color: var(--wrong); }
+    .option-item.missed .opt-letter { color: var(--missed); }
+    .option-text { flex: 1; }
+    .explanation-box {
+      display: none; margin-top: 18px; padding: 14px;
+      background: var(--surface-2); border-left: 3px solid var(--accent);
+      font-size: 0.82rem; color: var(--text); line-height: 1.55;
+    }
+    .explanation-box strong { color: var(--accent); }
+    .legend {
+      display: none; gap: 12px; flex-wrap: wrap; margin-top: 10px;
+      font-size: 0.68rem; color: var(--text-dim);
+    }
+    .legend.show { display: flex; }
+    .actions-panel { display: flex; gap: 10px; margin-top: 16px; }
+    .btn {
+      font-family: var(--display); font-size: 0.75rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      padding: 13px 20px; border: none; transition: all 0.15s;
+    }
+    .btn-primary { background: var(--accent); color: #000; flex: 1; }
+    .btn-primary:disabled { background: var(--surface-3); color: var(--text-dim); cursor: not-allowed; }
+    .btn-secondary { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-secondary:hover { border-color: var(--border-bright); color: var(--text-bright); }
+    .results-card {
+      background: var(--surface); border: 2px solid var(--border);
+      padding: 36px 24px; text-align: center;
+    }
+    .results-score {
+      font-family: var(--display); font-size: 2.8rem; font-weight: 900;
+      color: var(--accent); margin: 14px 0;
+    }
+    .results-score span { font-size: 1.4rem; color: var(--text-dim); }
+    .results-text { font-size: 0.88rem; color: var(--text); margin-bottom: 20px; }
+    .kbd-hint { text-align: center; font-size: 0.68rem; color: var(--text-dim); margin-top: 14px; }
+    .kbd-hint kbd {
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 1px 5px; font-family: var(--mono);
+    }
+    .katex { font-size: 1.04em; color: var(--text-bright); }
+    @media (max-width: 600px) {
+      .modes { grid-template-columns: repeat(2, 1fr); }
+      .stats { grid-template-columns: repeat(4, 1fr); }
+      .stat-num { font-size: 1rem; }
+      .quiz-card { padding: 14px; }
+      .question-title { font-size: 0.88rem; }
+      .option-item { font-size: 0.8rem; padding: 11px 12px; }
+      .kbd-hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="accessScreen">
+    <div class="ac-box">
+      <div class="ac-icon" id="acIcon">⏳</div>
+      <div class="ac-title" id="acTitle">Проверка доступа...</div>
+      <div class="ac-sub" id="acSub">Подожди, проверяем твой доступ</div>
+      <div id="acBtnWrap"></div>
+    </div>
+  </div>
+
+  <header>
+    <div class="header-content">
+      <div class="header-title">
+        <h1>СИМД<span>//</span>ЭКЗАМЕН</h1>
+        <div class="header-sub">Измерения в СВЧ/КВЧ, оптическом диапазоне и тестирование ЦС/МПС • 10 билетов</div>
+      </div>
+      <button class="reset-btn" onclick="resetStats()">сбросить статистику</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="stats">
+      <div class="stat-cell"><div class="stat-num" id="sTotal">0</div><div class="stat-lbl">всего</div></div>
+      <div class="stat-cell"><div class="stat-num s-ok" id="sOk">0</div><div class="stat-lbl">верно</div></div>
+      <div class="stat-cell"><div class="stat-num s-err" id="sErr">0</div><div class="stat-lbl">ошибки</div></div>
+      <div class="stat-cell"><div class="stat-num s-pct" id="sPct">—</div><div class="stat-lbl">точность</div></div>
+    </div>
+
+    <div class="modes">
+      <button class="mode-btn active" id="modeTicket" onclick="setMode('ticket')">// билеты</button>
+      <button class="mode-btn" id="modeRandom" onclick="setMode('random')">// 10 случайных</button>
+      <button class="mode-btn" id="modeAll" onclick="setMode('all')">// все вопросы</button>
+      <button class="mode-btn" id="modeErrors" onclick="setMode('errors')">// ошибки</button>
+    </div>
+
+    <div id="selectScreen" class="screen active">
+      <div class="tickets-grid" id="ticketGrid"></div>
+    </div>
+
+    <div id="quizScreen" class="screen">
+      <div class="quiz-card">
+        <div class="quiz-meta">
+          <span class="quiz-ticket" id="currentTicketTitle">Билет 1</span>
+          <span id="progressText">Вопрос 1 из 10</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressBar"></div>
+        </div>
+        <div class="question-type-badge" id="qTypeBadge">выберите ответ</div>
+        <div class="question-title" id="questionText">...</div>
+        <div class="options-list" id="optionsList"></div>
+        <div class="legend" id="colorLegend">
+          <span>🟩 выбран верно</span>
+          <span>🟥 выбран неверно</span>
+          <span>🟨 пропущен верный</span>
+        </div>
+        <div class="explanation-box" id="explanationBox">
+          <strong id="explanationHead">💡 Пояснение:</strong>
+          <div id="explanationText" style="margin-top: 6px;"></div>
+        </div>
+      </div>
+      <div class="actions-panel">
+        <button class="btn btn-secondary" onclick="exitToMenu()">← Меню</button>
+        <button class="btn btn-primary" id="actionBtn" onclick="handleAction()" disabled>Ответить</button>
+      </div>
+      <div class="kbd-hint"><kbd>1</kbd>–<kbd>5</kbd> выбор &nbsp;•&nbsp; <kbd>Enter</kbd> ответить / далее</div>
+    </div>
+
+    <div id="resultsScreen" class="screen">
+      <div class="results-card">
+        <h2 style="font-family: var(--display); font-size: 1.2rem; color: var(--text-bright);">Тестирование завершено</h2>
+        <div class="results-score" id="resultsScore">0 <span>/ 10</span></div>
+        <p class="results-text" id="resultsText"></p>
+        <div class="actions-panel" style="justify-content: center;">
+          <button class="btn btn-secondary" onclick="retryLast()">Повторить</button>
+          <button class="btn btn-primary" onclick="exitToMenu()">К билетам</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const VERIFY_URL = 'https://bsuir-bot.onrender.com/verify';
+    const BOT_LINK = 'https://t.me/bsuir_test_bot';
+    const DEFAULT_TEST_ID = 'simd';
+    const RANDOM_COUNT = 10;
+    const DISPLAY_LETTERS = ['а', 'б', 'в', 'г', 'д'];
+    const STORAGE_STATS = 'simd_s';
+    const STORAGE_ERRORS = 'simd_e';
+
+    const ticketsData = {
+  "1": {
+    "title": "Билет 1. Общие вопросы СВЧ и КВЧ измерений, линии передач",
+    "description": "Диапазоны СВЧ (30 МГц–30 ГГц) и КВЧ (30–300 ГГц), цепи с распределенными постоянными, распространение волн, классификация приборов подгруппы Р и особенности миллиметрового диапазона.",
+    "questions": [
+      {
+        "text": "Какие частотные границы соответствуют диапазонам сверхвысоких (СВЧ) и крайневысоких (КВЧ) частот в соответствии с курсом СИМД?",
+        "options": [
+          "СВЧ: 30 МГц – 30 ГГц; КВЧ: 30 ГГц – 300 ГГц",
+          "СВЧ: 300 МГц – 3 ГГц; КВЧ: 3 ГГц – 30 ГГц",
+          "СВЧ: 3 МГц – 30 МГц; КВЧ: 30 МГц – 300 МГц",
+          "СВЧ: 3 ГГц – 30 ГГц; КВЧ: 300 ГГц – 3 ТГц",
+          "СВЧ: 300 кГц – 30 МГц; КВЧ: 30 МГц – 3 ГГц"
+        ],
+        "correct": [
+          0
+        ],
+        "explanation": "Согласно разделу 5.1.1 микроволновый диапазон условно разделяется на диапазон СВЧ (30 МГц – 30 ГГц, или сантиметровые волны) и диапазон КВЧ (30 ГГц – 300 ГГц, или миллиметровые волны)."
+      },
+      {
+        "text": "Какое условие определяет необходимость рассматривать электрическую цепь как цепь с распределенными постоянными (микроволновую цепь)?",
+        "options": [
+          "Постоянная затухания линии передачи строго превышает фазовую постоянную",
+          "Геометрические размеры цепи соизмеримы с длиной волны распространяющихся колебаний",
+          "Входное сопротивление нагрузки существенно меньше волнового сопротивления линии",
+          "В линии передачи распространяется исключительно стоячая волна тока без потерь",
+          "Рабочая частота сигнала превышает верхнюю границу видимого оптического спектра"
+        ],
+        "correct": [
+          1
+        ],
+        "explanation": "В разделе 5.1.1 указано, что к цепям с распределенными постоянными относятся цепи, геометрические размеры которых соизмеримы с длиной волны распространяющихся вдоль них колебаний (коаксиальные, волноводные, полосковые и микрополосковые линии)."
+      },
+      {
+        "text": "Какое выражение описывает коэффициент распространения $\\gamma$ электромагнитной волны в однородной линии передачи?",
+        "options": [
+          "$\\gamma = \\sqrt{\\alpha^2 + \\beta^2}$, где $\\beta = \\lambda_\\text{л} / 2\\pi$",
+          "$\\gamma = \\beta + j\\alpha$, где $\\alpha = 2\\pi / \\lambda_\\text{л}$",
+          "$\\gamma = \\alpha + j\\beta$, где $\\beta = 2\\pi / \\lambda_\\text{л}$",
+          "$\\gamma = \\alpha - j\\beta$, где $\\beta = \\pi / \\lambda_\\text{л}$",
+          "$\\gamma = \\alpha / \\beta$, где $\\alpha = 2\\pi f / c$"
+        ],
+        "correct": [
+          2
+        ],
+        "explanation": "По формуле (5.1) $U(l) = U e^{-\\gamma l}$ и $I(l) = I e^{-\\gamma l}$, где $\\gamma = \\alpha + j\\beta$ — коэффициент распространения, $\\alpha$ — постоянная затухания, $\\beta = 2\\pi / \\lambda_\\text{л}$ — фазовая постоянная."
+      },
+      {
+        "text": "Какому виду средств измерений подгруппы Р относятся векторные анализаторы цепей (измерители $S$-параметров)?",
+        "options": [
+          "Приборы вида Р1 — щелевые измерительные линии",
+          "Приборы вида Р2 — панорамные измерители (САЦ)",
+          "Приборы вида Р3 — измерители полных сопротивлений",
+          "Приборы вида Р4 — измерители комплексных $S$-параметров",
+          "Приборы вида Р5 — импульсные рефлектометры"
+        ],
+        "correct": [
+          3
+        ],
+        "explanation": "Согласно классификации приборов подгруппы Р (раздел 5.1.2): Р1 — измерительные линии, Р2 — САЦ, Р3 — измерители полных сопротивлений, Р4 — измерители $S$-параметров (ВАЦ), Р5 — импульсные рефлектометры."
+      },
+      {
+        "text": "Какие типы линий передачи применяются при реализации узлов и трактов в диапазонах СВЧ и КВЧ согласно курсу СИМД?",
+        "options": [
+          "Витая пара пятой категории для передачи сигналов выше 30 ГГц",
+          "Двухпроводные неэкранированные телефонные воздушные линии",
+          "Желобковые, металлодиэлектрические и диэлектрические волноводы в КВЧ",
+          "Коаксиальные линии передачи на частотах СВЧ диапазона",
+          "Одномодовые металлические прямоугольные волноводы"
+        ],
+        "correct": [
+          2,
+          3,
+          4
+        ],
+        "explanation": "В разделе 5.1.1 отмечено, что элементы СВЧ в основном реализуются на коаксиальных или одномодовых прямоугольных волноводах, а в коротковолновой части миллиметрового диапазона — также на желобковых, металлодиэлектрических и диэлектрических волноводах."
+      },
+      {
+        "text": "Какие составляющие погрешности приобретают наибольшее значение при измерениях в миллиметровом диапазоне (КВЧ)?",
+        "options": [
+          "Большая крутизна и «изрезанность» АЧХ и ФЧХ элементов тракта",
+          "Неточность установки и нестабильность частоты измерительных сигналов",
+          "Допуски на геометрические размеры элементов тракта и фланцевых соединений",
+          "Зависимость показаний от спектральной кривой чувствительности глаза МКО",
+          "Низкая чувствительность фотоумножителей в области длин волн 555 нм"
+        ],
+        "correct": [
+          0,
+          1,
+          2
+        ],
+        "explanation": "В разделе 5.1.3 выделены три главные причины роста погрешностей в миллиметровом диапазоне: допуски на геометрию тракта и фланцев (порядка десятков и единиц микрометров), нестабильность частоты генератора и большая крутизна/изрезанность АЧХ и ФЧХ."
+      },
+      {
+        "text": "Какие принципы положены в основу методов построения приборов подгруппы Р для измерения параметров СВЧ цепей?",
+        "options": [
+          "Выделение и измерение амплитуд падающих, отраженных и прошедших волн",
+          "Сравнение четырехзначной шестнадцатеричной сигнатуры с образцовой",
+          "Анализ распределения поля стоячей волны в линии передачи",
+          "Импульсное возбуждение линии и анализ отражений от неоднородностей",
+          "Измерение потока обратного рэлеевского рассеяния в кварцевом волокне"
+        ],
+        "correct": [
+          0,
+          2,
+          3
+        ],
+        "explanation": "В разделе 5.1.2 перечислены три принципа: анализ поля стоячей волны (Р1, Р3), выделение и измерение волн с помощью направленных ответвителей или мостов (Р2, Р4) и импульсная рефлектометрия (Р5)."
+      },
+      {
+        "text": "Какие функциональные блоки входят в обобщенную структурную схему измерителя (анализатора) СВЧ и КВЧ цепей?",
+        "options": [
+          "Формирователь временных ворот и 16-разрядный регистр сдвига",
+          "Генератор качающейся частоты (ГКЧ) для формирования сигнала",
+          "СВЧ измерительный тракт для выделения информационных сигналов",
+          "Преобразователь сигналов из СВЧ в НЧ диапазон или постоянный ток",
+          "Измерительный блок для фильтрации, усиления и индикации"
+        ],
+        "correct": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "explanation": "Обобщенная структурная схема измерителя СВЧ цепей (раздел 5.1.4, рис. 5.3) включает ГКЧ, СВЧ измерительный тракт, преобразователь информационно-измерительных сигналов и измерительный блок."
+      },
+      {
+        "text": "Какие требования предъявляются к реализации КВЧ трактов и генераторов для снижения погрешностей в миллиметровом диапазоне?",
+        "options": [
+          "Применение исключительно немодулированных вольфрамовых источников света",
+          "Обеспечение допуска длины волновода 78–118 ГГц не хуже $\\pm 20$ мкм для $\\pm 10^\\circ$",
+          "Относительная погрешность установки частоты генератора не выше $(0{,}1\\text{--}0{,}2)\\%$",
+          "Выравнивание электрических длин измерительного и опорного каналов",
+          "Максимальное упрощение структуры измерительного тракта КВЧ"
+        ],
+        "correct": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "explanation": "В разделе 5.1.3 указано, что для волновода сечением $2{,}4 \\times 1{,}2$ мм (78–118 ГГц) при погрешности фазы $\\pm 10^\\circ$ допуск длины не превышает $\\pm 20$ мкм, погрешность частоты должна быть $(0{,}1\\text{--}0{,}2)\\%$, а тракт упрощают с выравниванием электрических длин каналов."
+      },
+      {
+        "text": "Какие способы формирования квазигармонических измерительных сигналов СВЧ/КВЧ используются в современных анализаторах цепей?",
+        "options": [
+          "Формирование тест-последовательности с помощью пробников ПУСК и СТОП",
+          "Амплитудная модуляция испытательного сигнала сигналом типа «меандр»",
+          "Цифровой синтез частот (синтезаторы частоты с программным управлением)",
+          "ГКЧ на базе ламп обратной волны (ЛОВ), диодов Ганна или ГУН",
+          "Прямая накачка полупроводникового кристалла инжекцией неосновных носителей"
+        ],
+        "correct": [
+          1,
+          2,
+          3
+        ],
+        "explanation": "Согласно разделу 5.2.1 основными источниками являются ГКЧ на ЛОВ, диодах Ганна и ГУН, а также цифровые синтезаторы частоты; для упрощения преобразования в НЧ часто применяют амплитудную модуляцию типа «меандр»."
+      }
+    ]
+  },
+  "2": {
+    "title": "Билет 2. Параметры СВЧ цепей и матрица рассеяния",
+    "description": "Падающие и отраженные волны, стоячая волна, коэффициент отражения, КСВН, связь с полным сопротивлением и $S$-параметры четырехполюсника.",
+    "questions": [
+      {
+        "text": "Какая формула выражает коэффициент стоячей волны по напряжению (КСВН) через модуль коэффициента отражения $|\\Gamma|$?",
+        "options": [
+          "$\\text{КСВН} = \\dfrac{1 + |\\Gamma|^2}{1 - |\\Gamma|^2}$",
+          "$\\text{КСВН} = \\dfrac{1 - |\\Gamma|}{1 + |\\Gamma|}$",
+          "$\\text{КСВН} = \\dfrac{2|\\Gamma|}{1 + |\\Gamma|}$",
+          "$\\text{КСВН} = \\dfrac{|\\Gamma|}{1 - |\\Gamma|}$",
+          "$\\text{КСВН} = \\dfrac{1 + |\\Gamma|}{1 - |\\Gamma|}$"
+        ],
+        "correct": [
+          4
+        ],
+        "explanation": "По формулам (5.5)–(5.6) $\\text{КСВН} = U_\\max / U_\\min = (1 + |\\Gamma|) / (1 - |\\Gamma|)$, откуда $|\\Gamma| = (\\text{КСВН} - 1) / (\\text{КСВН} + 1)$."
+      },
+      {
+        "text": "Чему равен комплексный коэффициент отражения $\\Gamma$ и КСВН в линии передачи без потерь в режиме короткого замыкания ($Z_\\text{н} = 0$)?",
+        "options": [
+          "$\\Gamma = -1$, $|\\Gamma| = 1$, $\\text{КСВН} = \\infty$",
+          "$\\Gamma = -1$, $|\\Gamma| = 1$, $\\text{КСВН} = 1$",
+          "$\\Gamma = +1$, $|\\Gamma| = 1$, $\\text{КСВН} = \\infty$",
+          "$\\Gamma = 0$, $|\\Gamma| = 0$, $\\text{КСВН} = 1$",
+          "$\\Gamma = +1$, $|\\Gamma| = 0$, $\\text{КСВН} = 0$"
+        ],
+        "correct": [
+          0
+        ],
+        "explanation": "Из формулы (5.7) $\\Gamma = (Z_\\text{н} - Z_\\text{в}) / (Z_\\text{н} + Z_\\text{в})$ при коротком замыкании ($Z_\\text{н} = 0$) следует $\\Gamma = -1$ (отраженная волна в противофазе с падающей), $|\\Gamma| = 1$ и $\\text{КСВН} = \\infty$."
+      },
+      {
+        "text": "Как определяется прямой коэффициент передачи $S_{21}$ линейного четырехполюсника в системе $S$-параметров при согласованной нагрузке ($a_2 = 0$)?",
+        "options": [
+          "$S_{21} = \\left.\\dfrac{b_1}{a_1}\\right|_{a_2 = 0}$",
+          "$S_{21} = \\left.\\dfrac{b_2}{a_1}\\right|_{a_2 = 0}$",
+          "$S_{21} = \\left.\\dfrac{b_2}{a_2}\\right|_{a_1 = 0}$",
+          "$S_{21} = \\left.\\dfrac{b_1}{a_2}\\right|_{a_1 = 0}$",
+          "$S_{21} = \\left.\\dfrac{a_1}{b_2}\\right|_{a_2 = 0}$"
+        ],
+        "correct": [
+          1
+        ],
+        "explanation": "Согласно уравнениям (5.9)–(5.14) при согласовании выхода ($a_2 = 0$) коэффициент отражения входа $S_{11} = b_1 / a_1$, а прямой коэффициент передачи $S_{21} = b_2 / a_1$."
+      },
+      {
+        "text": "Как зависит модуль $|\\Gamma|$ и фазовый угол $\\varphi$ коэффициента отражения от координаты $l$ в однородной линии без потерь ($\\alpha \\approx 0$)?",
+        "options": [
+          "$|\\Gamma|$ изменяется синусоидально с периодом $\\lambda_\\text{л}$, а фаза постоянна",
+          "$|\\Gamma|$ и $\\varphi$ не зависят от координаты $l$ вдоль всей длины линии",
+          "$|\\Gamma|$ не зависит от координаты $l$, а фаза $\\varphi = \\varphi_0 + 2\\beta l$ меняется линейно",
+          "$|\\Gamma|$ убывает экспоненциально по $l$, а фаза $\\varphi = \\varphi_0$ остается постоянной",
+          "$|\\Gamma|$ не зависит от $l$, а фаза изменяется по закону $\\varphi = \\varphi_0 + \\beta l / 2$"
+        ],
+        "correct": [
+          2
+        ],
+        "explanation": "В разделе 5.1.1 (формула 5.4) показано, что в линии без потерь модуль коэффициента отражения постоянен в любом сечении, а фазовый угол зависит от координаты по закону $\\varphi = \\varphi_0 + 2\\beta l$."
+      },
+      {
+        "text": "Какие утверждения верно характеризуют режим бегущей волны в линии передачи без потерь?",
+        "options": [
+          "Коэффициент стоячей волны по напряжению принимает значение $\\text{КСВН} = 1$",
+          "Отраженная волна по амплитуде равна падающей и синфазна с ней",
+          "Напряжение вдоль линии чередуется от нулевых узлов до двойных пучностей",
+          "Отраженная волна отсутствует и коэффициент отражения равен нулю ($\\Gamma = 0$)",
+          "Сопротивление нагрузки равно волновому сопротивлению линии ($Z_\\text{н} = Z_\\text{в}$)"
+        ],
+        "correct": [
+          0,
+          3,
+          4
+        ],
+        "explanation": "При согласованной нагрузке $Z_\\text{н} = Z_\\text{в}$ по формулам (5.5)–(5.7) получаем $\\Gamma = 0$ и $\\text{КСВН} = 1$: отраженных волн нет, в линии устанавливается режим бегущей волны."
+      },
+      {
+        "text": "Какие соотношения соответствуют определению элементов матрицы рассеяния $[S]$ линейного четырехполюсника?",
+        "options": [
+          "$S_{21} = b_1 / a_2$ при условии согласования выхода $a_2 = 0$",
+          "$S_{12} = b_1 / a_2$ при условии согласования входа $a_1 = 0$",
+          "$S_{11} = a_2 / b_1$ при условии холостого хода $b_2 = 0$",
+          "$S_{11} = b_1 / a_1$ при условии согласования выхода $a_2 = 0$",
+          "$S_{22} = b_2 / a_2$ при условии согласования входа $a_1 = 0$"
+        ],
+        "correct": [
+          1,
+          3,
+          4
+        ],
+        "explanation": "Из уравнений (5.11)–(5.14): входной коэффициент отражения $S_{11} = b_1/a_1$ ($a_2=0$), выходной $S_{22} = b_2/a_2$ ($a_1=0$), обратный коэффициент передачи $S_{12} = b_1/a_2$ ($a_1=0$), прямой $S_{21} = b_2/a_1$ ($a_2=0$)."
+      },
+      {
+        "text": "Какие величины характеризуют стоячую волну напряжения в электрически длинной линии при интерференции падающей и отраженной волн?",
+        "options": [
+          "Расстояние между узлом и ближайшей пучностью равно $\\lambda_\\text{л}$",
+          "Пучности стоячей волны — точки максимальной амплитуды $U_\\max$",
+          "Узлы стоячей волны — точки минимальной амплитуды $U_\\min$",
+          "Расстояние между двумя соседними минимумами равно $\\lambda_\\text{л} / 2$",
+          "Модуль коэффициента отражения $|\\Gamma| = (\\text{КСВН} - 1) / (\\text{КСВН} + 1)$"
+        ],
+        "correct": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "explanation": "В разделах 5.1.1 и 5.3.1.2 узлы соответствуют $U_\\min$, пучности — $U_\\max$, расстояние между соседними узлами равно половине длины волны в линии $\\lambda_\\text{л}/2$, а расстояние от узла до ближайшей пучности составляет $\\lambda_\\text{л}/4$."
+      },
+      {
+        "text": "Какие особенности присущи режиму холостого хода (разомкнутой линии) без потерь при $Z_\\text{н} \\to \\infty$?",
+        "options": [
+          "Отраженная волна равна падающей по амплитуде и синфазна с ней",
+          "В конце линии образуется узел напряжения и пучность тока",
+          "Переданная в нагрузку мощность достигает своего максимального значения",
+          "Комплексный коэффициент отражения нагрузки равен $\\Gamma = +1$",
+          "Коэффициент стоячей волны стремится к бесконечности ($\\text{КСВН} \\to \\infty$)"
+        ],
+        "correct": [
+          0,
+          3,
+          4
+        ],
+        "explanation": "Согласно разделу 5.1.1 при разомкнутой линии ($Z_\\text{н} = \\infty$) $\\Gamma = +1$, $\\text{КСВН} = \\infty$, отраженная волна равна падающей и синфазна ей, поэтому в конце линии образуется пучность напряжения, а не узел."
+      },
+      {
+        "text": "Какие условия необходимо обеспечить при экспериментальном измерении параметров $S_{11}$ и $S_{21}$ по обобщенной рефлектометрической схеме?",
+        "options": [
+          "Вход тракта оставляют разомкнутым для получения условия $a_1 = 0$",
+          "Меняют местами генератор и согласованную нагрузку при измерении $S_{21}$",
+          "Выделяют падающую, отраженную и прошедшую волны направленными ответвителями",
+          "Выходной тракт нагружают на согласованную нагрузку для обеспечения $a_2 = 0$",
+          "Источник измерительного сигнала подключают ко входу ответвителя НО1"
+        ],
+        "correct": [
+          2,
+          3,
+          4
+        ],
+        "explanation": "По разделу 5.2.2.2 при измерении $S_{11}$ и $S_{21}$ генератор подключается ко входу НО1 (возбуждая $a_1$), а выход нагружается на согласованную нагрузку ($a_2 = 0$). Для $S_{22}$ и $S_{12}$ генератор и СН меняют местами."
+      },
+      {
+        "text": "Какие калибровочные меры применяют для учета неидеальности реальных узлов измерительного тракта при определении $S$-параметров?",
+        "options": [
+          "Согласованные нагрузки (СН) с минимальным отражением",
+          "Отрезки регулярных волноводов известной длины",
+          "Кремниевые фотодиоды с обратным напряжением смещения",
+          "Вольфрамовые лампы накаливания в качестве эталона спектра",
+          "Короткозамкнутые нагрузки (КЗ) с известной фазой отражения"
+        ],
+        "correct": [
+          0,
+          1,
+          4
+        ],
+        "explanation": "В разделе 5.2.2.2 прямо указано, что параметры математической модели реального измерительного тракта определяют при калибровке с помощью мер: согласованных нагрузок (СН), короткозамкнутых нагрузок и отрезков регулярных волноводов."
+      }
+    ]
+  },
+  "3": {
+    "title": "Билет 3. Измерительные линии и направленные ответвители",
+    "description": "Принцип действия и конструкция измерительных линий (ИЛ), измерение $\\lambda_\\text{л}$, КСВН, $|\\Gamma|$ и $\\varphi$, диаграмма Вольперта, направленные ответвители и их параметры.",
+    "questions": [
+      {
+        "text": "Где должна располагаться продольная щель в прямоугольной волноводной измерительной линии для основной волны $H_{10}$, чтобы она была неизлучающей?",
+        "options": [
+          "Вдоль ребра на стыке широкой и узкой стенок волновода",
+          "Поперек широкой стенки волновода под углом $90^\\circ$ к оси",
+          "Точно посередине узкой стенки волновода параллельно его оси",
+          "Точно посередине широкой стенки волновода параллельно его оси",
+          "По диагонали широкой стенки через половину длины секции"
+        ],
+        "correct": [
+          3
+        ],
+        "explanation": "В разделе 5.3.1.1 указано, что для поля волны $H_{10}$ продольная щель будет неизлучающей, если она прорезана точно посередине широкой стенки волновода."
+      },
+      {
+        "text": "Что принято называть «условным концом» измерительной линии при измерении фазового угла $\\varphi$ коэффициента отражения?",
+        "options": [
+          "Середину продольной щели волноводной секции на средней частоте диапазона",
+          "Положение первого от генератора максимума напряжения при согласованной нагрузке",
+          "Точку пересечения диаграммы Вольперта с осью чисто реактивных сопротивлений",
+          "Физическую плоскость выходного фланца щелевой секции без подключенной нагрузки",
+          "Положение первого от выходного фланца узла стоячей волны при коротком замыкании ИЛ"
+        ],
+        "correct": [
+          4
+        ],
+        "explanation": "Согласно разделу 5.3.1.2 условным концом ИЛ считается положение первого от выходного фланца (разъема) узла стоячей волны при коротком замыкании ИЛ; он зависит от $\\lambda_\\text{л}$ и определяется на каждой частоте."
+      },
+      {
+        "text": "Какое соотношение связывает КСВН с показаниями индикатора измерительной линии $\\alpha_\\max$ и $\\alpha_\\min$ при квадратичной характеристике детектора?",
+        "options": [
+          "$\\text{КСВН} = \\sqrt{\\dfrac{\\alpha_\\max}{\\alpha_\\min}}$",
+          "$\\text{КСВН} = \\dfrac{\\alpha_\\max - \\alpha_\\min}{\\alpha_\\max + \\alpha_\\min}$",
+          "$\\text{КСВН} = \\dfrac{\\alpha_\\max}{\\alpha_\\min}$",
+          "$\\text{КСВН} = \\left(\\dfrac{\\alpha_\\max}{\\alpha_\\min}\\right)^2$",
+          "$\\text{КСВН} = 10\\lg\\left(\\dfrac{\\alpha_\\max}{\\alpha_\\min}\\right)$"
+        ],
+        "correct": [
+          0
+        ],
+        "explanation": "При квадратичной характеристике детектора (формула 5.29) выходной ток/напряжение пропорциональны квадрату напряженности поля, поэтому $\\text{КСВН} = U_\\max / U_\\min = \\sqrt{\\alpha_\\max / \\alpha_\\min}$."
+      },
+      {
+        "text": "Какой параметр направленного ответвителя (НО) характеризует «просачивание» в плечо с детектором поля неосновной (противоположной) волны?",
+        "options": [
+          "Коэффициент укорочения волны в диэлектрическом заполнении канала",
+          "Направленность ответвителя (обычно 30…50 дБ у промышленных НО)",
+          "Переходное ослабление связи (обычно 10 или 20 дБ у измерительных НО)",
+          "Собственный КСВН входного и выходного плеч (обычно 1,1…1,3)",
+          "Постоянная затухания основного волноводного канала ответвителя"
+        ],
+        "correct": [
+          1
+        ],
+        "explanation": "Согласно разделу 5.2.2.1 переходное ослабление $C$ характеризует связь первичного и вторичного каналов (обычно 10 или 20 дБ), а направленность характеризует «просачивание» неосновной волны в измерительное плечо (30…50 дБ)."
+      },
+      {
+        "text": "Какие основные функциональные узлы входят в конструкцию волноводной измерительной линии?",
+        "options": [
+          "Каретка с винтовым механизмом перемещения и отсчетной линейкой",
+          "Зондовая головка с микрометрическим винтом, поршнями и детекторным диодом",
+          "Щелевая секция с фланцами для подключения генератора и объекта измерения",
+          "Высоковольтный блок питания фотоумножителя на 300–2500 В",
+          "Двухканальный гетеродинный смеситель с системой ФАПЧ"
+        ],
+        "correct": [
+          0,
+          1,
+          2
+        ],
+        "explanation": "В разделе 5.3.1.1 указано, что любая ИЛ состоит из щелевой секции, зондовой головки (емкостный зонд, микрометр, резонансная система, диод) и каретки с механизмом перемещения."
+      },
+      {
+        "text": "Какие параметры цепей с распределенными постоянными можно измерить с помощью измерительной линии?",
+        "options": [
+          "Коэффициент стоячей волны по напряжению (КСВН) и модуль $|\\Gamma|$",
+          "Постоянную затухания линии передачи на рабочей частоте",
+          "Длину волны в линии передачи $\\lambda_\\text{л}$ по расстоянию между узлами",
+          "Четырехзначную шестнадцатеричную сигнатуру микропроцессорной шины",
+          "Фазовый угол коэффициента отражения $\\varphi$ и полное сопротивление $Z_\\text{н}$"
+        ],
+        "correct": [
+          0,
+          1,
+          2,
+          4
+        ],
+        "explanation": "В разделе 5.3.1 перечислены измеряемые с помощью ИЛ параметры: КСВН, комплексный коэффициент отражения, полное сопротивление (также с помощью диаграммы Вольперта), постоянная затухания и длина волны в линии."
+      },
+      {
+        "text": "Какие факторы вызывают погрешности измерения КСВН с помощью измерительной линии?",
+        "options": [
+          "Изменение глубины погружения и шунтирующее действие зонда при перемещении",
+          "Отражения от фланцевых соединений и неквадратичность детектора",
+          "Непостоянство сечения волновода и неточное выполнение продольной щели",
+          "Несоответствие спектральной характеристики детектора кривой МКО",
+          "Недостаточная глубина памяти счетчика задержки запускающих слов"
+        ],
+        "correct": [
+          0,
+          1,
+          2
+        ],
+        "explanation": "В разделе 5.3.1.3 указаны основные источники погрешностей ИЛ: непостоянство сечения, неправильная щель, плохая экранировка и изменение связи зонда, его шунтирующее действие, отражения от фланцев, затухание и неквадратичность детектора."
+      },
+      {
+        "text": "Какие утверждения верно описывают выбор глубины погружения емкостного зонда в щелевой секции измерительной линии?",
+        "options": [
+          "Зонд реагирует исключительно на магнитную составляющую поля волны",
+          "Существует оптимальная глубина погружения, указываемая в документации",
+          "Чрезмерное увеличение глубины погружения искажает картину поля стоячей волны",
+          "Уменьшение глубины погружения снижает чувствительность измерительной линии",
+          "При малой глубине возрастает влияние относительных изменений погружения"
+        ],
+        "correct": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "explanation": "Согласно разделу 5.3.1.1 современные ИЛ используют емкостный зонд в виде тонкого штыря, реагирующий на электрическую составляющую поля. Оптимальная глубина погружения является компромиссом между чувствительностью и искажением поля."
+      },
+      {
+        "text": "Какие параметры являются основными характеристиками измерительных направленных ответвителей?",
+        "options": [
+          "Направленность, выражаемая в децибелах (типично 30…50 дБ)",
+          "Коэффициент стоячей волны по напряжению (КСВН) входов и выходов",
+          "Спектральная ширина линии спонтанного излучения в нанометрах",
+          "Время установления теплового равновесия проточного калориметра",
+          "Переходное ослабление между первичным и вторичным каналами"
+        ],
+        "correct": [
+          0,
+          1,
+          4
+        ],
+        "explanation": "В разделе 5.2.2.1 определены три основных параметра НО: переходное ослабление (обычно 10 или 20 дБ), направленность (30…50 дБ) и КСВН входов/выходов (1,1…1,3)."
+      },
+      {
+        "text": "Какие устройства применяют в структурной схеме установки с измерительной линией для развязки генератора и снижения повторных искажений?",
+        "options": [
+          "Цифровой дешифратор 16-разрядной сигнатуры в шестнадцатеричный код",
+          "Развязывающий аттенюатор с ослаблением не менее 10 дБ",
+          "Селективный измерительный усилитель при амплитудной модуляции генератора",
+          "Согласованная нагрузка при определении параметров условного конца",
+          "Ферритовый вентиль с прямыми потерями не более 2 дБ и обратными не менее 15 дБ"
+        ],
+        "correct": [
+          1,
+          2,
+          4
+        ],
+        "explanation": "В разделе 5.3.1.2 (рис. 5.15) указано, что для развязки применяют аттенюаторы с ослаблением $\\ge 10$ дБ или ферритовые вентили (прямые потери $\\le 2$ дБ, обратные $\\ge 15$ дБ), а для индикации чаще используют селективный усилитель."
+      }
+    ]
+  },
+  "4": {
+    "title": "Билет 4. Измерение мощности в СВЧ/КВЧ диапазоне",
+    "description": "Тепловые, электронные и пондеромоторные методы измерения мощности: калориметры, термисторы, болометры, термопары, диоды, ваттметры поглощаемой и проходящей мощности.",
+    "questions": [
+      {
+        "text": "Какой преобразователь мощности СВЧ, согласно сводной таблице методов в материалах СИМД, обладает наибольшим диапазоном уровней измеряемой мощности от 100 мкВт до 1 кВт?",
+        "options": [
+          "Кристаллический полупроводниковый диод",
+          "Термисторный преобразователь (терморезистор)",
+          "Статический калориметрический преобразователь",
+          "Пондеромоторный преобразователь давления излучения",
+          "Термопарный преобразователь прямого подогрева"
+        ],
+        "correct": [
+          2
+        ],
+        "explanation": "По таблице характеристик методов измерения мощности в микроволновом диапазоне (СИМД.pptx, слайд 56) статический калориметр охватывает диапазон $100\\text{ мкВт} \\text{--} 1\\text{ кВт}$ при погрешности $0{,}5\\text{--}3\\%$ и постоянной времени до $10^2$ с."
+      },
+      {
+        "text": "Какое значение характерно для постоянной времени термисторного преобразователя мощности СВЧ согласно таблице в материалах СИМД?",
+        "options": [
+          "Порядка $10^{-6}$ с в диапазоне мощностей $10^{-6}\\text{--}10^{-3}$ Вт",
+          "Порядка $10^{-10}$ с в диапазоне мощностей $10^{-3}\\text{--}10^{-1}$ Вт",
+          "Порядка $30$ с в диапазоне мощностей $10\\text{--}50$ мВт",
+          "Порядка $1$ с в диапазоне мощностей $10^{-6}\\text{--}10^{-2}$ Вт",
+          "Порядка $0{,}1$ с в диапазоне мощностей $1\\text{--}10$ Вт"
+        ],
+        "correct": [
+          3
+        ],
+        "explanation": "Согласно таблице на слайде 56 презентации СИМД термисторный преобразователь имеет уровень измеряемой мощности $10^{-6}\\text{--}10^{-2}$ Вт, относительную погрешность $1\\text{--}5\\%$ и постоянную времени $1$ с."
+      },
+      {
+        "text": "Какой электронный метод измерения мощности СВЧ отличается минимальной постоянной времени (порядка $10^{-10}$ с)?",
+        "options": [
+          "Крутильный пондеромоторный ваттметр",
+          "Преобразователь на базе вакуумного диода",
+          "Преобразователь на базе проточного калориметра",
+          "Преобразователь на базе кристаллического диода",
+          "Преобразователь мощности на эффекте Холла"
+        ],
+        "correct": [
+          4
+        ],
+        "explanation": "В таблице методов измерения мощности СВЧ (СИМД.pptx, слайд 56) метод на эффекте Холла имеет постоянную времени $10^{-10}$ с (у кристаллического диода $10^{-6}$ с, у вакуумного диода $10^{-3}$ с)."
+      },
+      {
+        "text": "Чем отличается измерение проходящей мощности СВЧ с помощью направленного ответвителя от измерения поглощаемой мощности?",
+        "options": [
+          "Основная часть мощности передается в нагрузку, а на ваттметр ответвляется малая доля",
+          "Измерение возможно только при коротком замыкании выходного волновода",
+          "Вся мощность СВЧ полностью рассеивается в чувствительном элементе преобразователя",
+          "Используются исключительно пондеромоторные датчики крутильного типа",
+          "Требуется предварительное преобразование частоты в оптический диапазон"
+        ],
+        "correct": [
+          0
+        ],
+        "explanation": "При измерении поглощаемой мощности (раздел 4.2 СИМД.pptx) вся энергия поглощается преобразователем (термистором, болометром, термопарой, калориметром), а при измерении проходящей мощности (раздел 4.3) направленный ответвитель отводит известную малую часть мощности."
+      },
+      {
+        "text": "Какие группы методов выделяют в классификации средств измерения мощности в микроволновом диапазоне согласно материалам СИМД?",
+        "options": [
+          "Сигнатурные методы с 16-разрядным сдвиговым регистром",
+          "Электронные методы (диодные и на эффекте Холла)",
+          "Пондеромоторные методы (давление излучения и крутильный ваттметр)",
+          "Тепловые методы (калориметрические, терморезисторные, термопарные)",
+          "Фотометрические методы с коррекцией под кривую зрения МКО"
+        ],
+        "correct": [
+          1,
+          2,
+          3
+        ],
+        "explanation": "В таблице характеристик методов измерения мощности в МД (СИМД.pptx, слайд 56) выделены три группы: тепловые, электронные и пондеромоторные."
+      },
+      {
+        "text": "Какие преобразователи относятся к классу тепловых измерителей поглощаемой мощности СВЧ?",
+        "options": [
+          "Кристаллические и вакуумные диодные детекторы",
+          "Статические и проточные калориметры",
+          "Термопарные преобразователи прямого и косвенного подогрева",
+          "Термисторные и пленочные терморезисторные преобразователи",
+          "Преобразователи на основе эффекта Холла в полупроводниках"
+        ],
+        "correct": [
+          1,
+          2,
+          3
+        ],
+        "explanation": "К тепловым методам относятся калориметры (статический и проточный), терморезисторы (термисторный и пленочный, а также проволочные болометры) и термопары прямого и косвенного подогрева."
+      },
+      {
+        "text": "Какие характеристики соответствуют термопарным преобразователям мощности СВЧ согласно таблице в материалах СИМД?",
+        "options": [
+          "Относительная погрешность составляет $10\\text{--}20\\%$ до частоты 2,5 ГГц",
+          "Термопары прямого подогрева имеют постоянную времени около $0{,}1$ с",
+          "Уровень измеряемой мощности составляет $10^{-3}\\text{--}10^{-1}$ Вт",
+          "Относительная погрешность составляет около $2\\%$",
+          "Термопары косвенного подогрева работают на частотах до 40 ГГц"
+        ],
+        "correct": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "explanation": "По таблице на слайде 56 СИМД.pptx: термопары прямого и косвенного подогрева измеряют мощность $10^{-3}\\text{--}10^{-1}$ Вт с погрешностью $2\\%$; для прямого подогрева диапазон до 18 ГГц ($\\tau = 0{,}1$ с), для косвенного — до 40 ГГц ($\\tau = 1\\text{--}5$ с)."
+      },
+      {
+        "text": "Какие особенности присущи электронным диодным методам измерения мощности СВЧ по сравнению с тепловыми?",
+        "options": [
+          "Вакуумный диод позволяет измерять мощность от 20 мВт до 200 Вт до 2,5 ГГц",
+          "Более высокая точность измерения ($0{,}5\\%$), чем у статического калориметра",
+          "Кристаллический диод работает на частотах до 40 ГГц от $10^{-6}$ Вт",
+          "Значительно меньшая постоянная времени (более высокое быстродействие)",
+          "Более высокая относительная погрешность измерения ($5\\text{--}20\\%$)"
+        ],
+        "correct": [
+          0,
+          2,
+          3,
+          4
+        ],
+        "explanation": "Согласно таблице СИМД.pptx электронные диодные методы имеют высокое быстродействие ($\\tau = 10^{-6}$ с для кристаллического диода и $10^{-3}$ с для вакуумного), но более высокую погрешность ($5\\text{--}20\\%$) по сравнению с тепловыми ($0{,}5\\text{--}5\\%$)."
+      },
+      {
+        "text": "Какие утверждения верно характеризуют болометрические и термисторные ваттметры поглощаемой мощности?",
+        "options": [
+          "Сопротивление термистора зависит от рассеиваемой мощности и температуры среды",
+          "Для измерения изменения сопротивления применяют мостовые схемы включения",
+          "Принцип действия основан на отклонении зеркала под действием давления света",
+          "Принцип действия основан на изменении электрического сопротивления при нагреве",
+          "Проволочный болометр выполняется в виде тонкой нагреваемой металлической нити"
+        ],
+        "correct": [
+          0,
+          1,
+          3,
+          4
+        ],
+        "explanation": "По материалам СИМД.pptx (слайды 62–65) и Раздел 4 (4.2.2.2) болометры и термисторы измеряют изменение сопротивления под воздействием поглощенной мощности с помощью мостовых схем; сопротивление зависит от мощности и температуры окружающей среды."
+      },
+      {
+        "text": "Какие параметры соответствуют пондеромоторным методам измерения мощности СВЧ согласно материалам СИМД?",
+        "options": [
+          "Противодействующий момент в крутильном ваттметре создается упругой нитью",
+          "Постоянная времени метода давления излучения не превышает $10^{-6}$ с",
+          "Метод давления излучения работает в диапазоне 3–40 ГГц при мощности 10–50 мВт",
+          "Крутильный ваттметр измеряет мощность 10–200 Вт до частоты 10 ГГц",
+          "Угол закручивания $\\theta$ фиксируется оптической системой с зеркалом и шкалой"
+        ],
+        "correct": [
+          0,
+          2,
+          3,
+          4
+        ],
+        "explanation": "Согласно слайдам 56 и 69 презентации СИМД пондеромоторный метод давления излучения работает в диапазоне 3–40 ГГц (10–50 мВт, погрешность 5%, $\\tau = 30$ с), а крутильный ваттметр — 10–200 Вт до 10 ГГц (погрешность 2–3%, $\\tau = 2$ с) с оптической фиксацией угла $\\theta$."
+      }
+    ]
+  },
+  "5": {
+    "title": "Билет 5. Скалярные и векторные анализаторы СВЧ/КВЧ цепей",
+    "description": "Скалярные анализаторы цепей (САЦ), индикатор Я2Р-70, векторные анализаторы цепей (ВАЦ), гетеродинные и гомодинные преобразователи, временная рефлектометрия (TDR).",
+    "questions": [
+      {
+        "text": "Какое условие поддерживает система фазовой автоподстройки частоты (ФАПЧ) в двухканальном гетеродинном преобразователе векторного анализатора цепей?",
+        "options": [
+          "$\\omega_2 = \\omega_1 = \\text{const}$",
+          "$\\omega_2 - \\omega_1 = \\Omega_\\text{пч} = \\text{const}$",
+          "$\\omega_2 / \\omega_1 = 2 = \\text{const}$",
+          "$\\omega_2 + \\omega_1 = 2\\Omega_\\text{пч} = \\text{const}$",
+          "$\\omega_2 - \\omega_1 = 0$ при двухполосной модуляции"
+        ],
+        "correct": [
+          1
+        ],
+        "explanation": "По формуле (5.21) и (5.34) в гетеродинном преобразователе гетеродин синхронно перестраивается с ГКЧ с помощью ФАПЧ так, чтобы разностная промежуточная частота $\\omega_2 - \\omega_1 = \\Omega_\\text{пч}$ оставалась постоянной."
+      },
+      {
+        "text": "Какой динамический диапазон измеряемых параметров характерен для гетеродинных и гомодинных преобразователей ВАЦ согласно разделу 5.2.3?",
+        "options": [
+          "Гетеродинный: $10\\text{--}20$ дБ; гомодинный: $30\\text{--}40$ дБ",
+          "Гетеродинный: $90\\text{--}120$ дБ; гомодинный: $80\\text{--}100$ дБ",
+          "Гетеродинный: $60\\text{--}80$ дБ и более; гомодинный: $40\\text{--}50$ дБ",
+          "Гетеродинный: $40\\text{--}50$ дБ; гомодинный: $60\\text{--}80$ дБ и более",
+          "Оба типа преобразователей имеют одинаковый диапазон до $30$ дБ"
+        ],
+        "correct": [
+          2
+        ],
+        "explanation": "В разделах 5.2.3.1 и 5.2.3.2 указано, что гетеродинные преобразователи обеспечивают динамический диапазон $(60\\text{--}80)$ дБ и более (чувствительность $10^{-12}\\text{--}10^{-14}$ Вт), а гомодинные — более низкий $(40\\text{--}50)$ дБ."
+      },
+      {
+        "text": "Какое назначение имеют три сигнальных входа «R», «A» и «B» унифицированного индикаторного блока Я2Р-70 в составе скалярного анализатора цепей?",
+        "options": [
+          "R — отраженная волна, A — опорный сигнал, B — сигнал фазовой калибровки",
+          "R — частотная метка, A — напряжение питания ГКЧ, B — сигнал АРМ",
+          "R — прошедшая волна, A — опорный сигнал, B — отраженная волна",
+          "R — опорный (падающая волна), A — отраженная волна, B — прошедшая волна",
+          "R — амплитудная модуляция, A — фаза сигнала, B — шумовой канал"
+        ],
+        "correct": [
+          3
+        ],
+        "explanation": "Согласно разделу 5.2.4.1 вход R предназначен для опорного сигнала (амплитуда падающей волны), вход A — для сигнала коэффициента отражения, вход B — для сигнала коэффициента передачи."
+      },
+      {
+        "text": "По какой формуле определяется расстояние до неоднородности $l_x$ при импульсной рефлектометрии линии передачи?",
+        "options": [
+          "$l_x = v t$",
+          "$l_x = \\dfrac{c t}{\\varepsilon}$",
+          "$l_x = \\dfrac{2 v}{t}$",
+          "$l_x = \\dfrac{v t}{4}$",
+          "$l_x = \\dfrac{v t}{2}$"
+        ],
+        "correct": [
+          4
+        ],
+        "explanation": "В разделе 5.4.1.1 (формула 5.36) время $t$ равно времени пробега зондирующего импульса до неоднородности и обратно, поэтому расстояние $l_x = vt/2$, где $v = c / \\sqrt{\\varepsilon}$."
+      },
+      {
+        "text": "Какие утверждения верно описывают отличия скалярного (САЦ) и векторного (ВАЦ) анализаторов цепей?",
+        "options": [
+          "САЦ измеряют только модули коэффициентов отражения и передачи",
+          "САЦ не требуют использования направленных ответвителей в тракте",
+          "ВАЦ измеряют комплексные значения $S$-параметров (модуль и фазу)",
+          "В САЦ применяют широкополосные квадратичные амплитудные детекторы",
+          "В ВАЦ используют гетеродинные, гомодинные или стробоскопические преобразователи"
+        ],
+        "correct": [
+          0,
+          2,
+          3,
+          4
+        ],
+        "explanation": "В разделах 5.1.2 и 5.2.3 показано, что САЦ детектируют сигналы в схеме разделения квадратичными детекторами для измерения модулей, а ВАЦ выделяют ВЧ сигналы и используют гетеродинные, гомодинные или стробоскопические преобразователи для измерения модулей и фаз."
+      },
+      {
+        "text": "Какие особенности присущи гомодинным векторным анализаторам цепей на основе шестиполюсного ВГД?",
+        "options": [
+          "Более сложные алгоритмы калибровки и обработки измерительной информации",
+          "Значительно более простой измерительный тракт СВЧ по сравнению с гетеродинным ВАЦ",
+          "Не требуется стабилизация выходной мощности задающего генератора",
+          "Для получения информации о фазе применяют дискретный фазовращатель (0° и 90°)",
+          "Опорный и измерительный сигналы формируются от одного генератора одинаковой частоты"
+        ],
+        "correct": [
+          0,
+          1,
+          3,
+          4
+        ],
+        "explanation": "В разделах 5.2.3.2 и 5.3.3.2 указано, что гомодинный детектор работает от одного генератора с дискретным фазовращателем (0° и 90°), имеет простой СВЧ тракт, но сложные алгоритмы калибровки, меньший динамический диапазон (~50 дБ) и требует стабилизации мощности генератора."
+      },
+      {
+        "text": "Какие источники погрешности характерны для скалярных анализаторов цепей (САЦ)?",
+        "options": [
+          "Неидеальность и неидентичность направленных ответвителей",
+          "Погрешность рассогласования элементов измерительного тракта",
+          "Фазовый шум гетеродина и нелинейность преобразования смесителей",
+          "Неточность установки и нестабильность частоты ГКЧ",
+          "Неквадратичность характеристик амплитудных детекторов"
+        ],
+        "correct": [
+          0,
+          1,
+          3,
+          4
+        ],
+        "explanation": "В разделе 5.3.2.1 перечислены пять источников погрешности САЦ: неточность/нестабильность частоты ГКЧ, неидеальность НО, рассогласование, неквадратичность детекторов и погрешности индикатора. Гетеродин и смесители характерны для гетеродинного ВАЦ."
+      },
+      {
+        "text": "Какие характеристики и функции относятся к индикаторному блоку Я2Р-70 и приемному блоку (ПБ) современных САЦ?",
+        "options": [
+          "Пределы цифрового измерения отношений в Я2Р-70 от 0 до минус 50 дБ",
+          "Цифровая обработка и передача данных в ПК через интерфейсы USB, RS-232 и КОП",
+          "Логарифмирование сигналов каналов R, A, B и их попарное вычитание",
+          "Запоминание 256 частотных точек для каждого канала за один период качания",
+          "Анализ четырехзначных шестнадцатеричных сигнатур на частоте до 500 МГц"
+        ],
+        "correct": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "explanation": "По разделу 5.2.4.1 индикатор Я2Р-70 реализует логарифмическое деление сигналов R, A, B, измеряет отношения от 0 до $-50$ дБ в 256 частотных точках; ПБ оцифровывает сигналы и передает их в ПК по USB, RS-232 и КОП."
+      },
+      {
+        "text": "Какие функции выполняет программное обеспечение (ПО) анализаторов цепей СВЧ и КВЧ диапазонов?",
+        "options": [
+          "Усреднение результатов многократных измерений для повышения точности",
+          "Математическая обработка измеренных массивов с учетом калибровочных данных",
+          "Синтез произвольного оптического спектра для лампы накаливания",
+          "Инициализация контроллера интерфейса КОП и контроль ввода граничных частот",
+          "Управление процессами калибровки и измерения в диалоговом режиме"
+        ],
+        "correct": [
+          0,
+          1,
+          3,
+          4
+        ],
+        "explanation": "В разделе 5.3.4.1 указан модульный принцип ПО АЦ: инициализация КОП, контроль вводимых оператором данных, управление калибровкой и измерениями, математическая обработка с усреднением и вывод результатов."
+      },
+      {
+        "text": "Какие утверждения верно характеризуют импульсный метод измерения неоднородностей линий связи (временную рефлектометрию)?",
+        "options": [
+          "Уменьшение длительности импульса расширяет спектр и снижает его энергию",
+          "Для коротких трактов СВЧ применяют зондирование перепадом напряжения",
+          "Метод обладает высокой чувствительностью к плавному снижению сопротивления изоляции",
+          "Разрешающая способность тем выше, чем короче длительность зондирующего импульса",
+          "При $Z_\\text{нд} = 0$ коэффициент отражения $\\Gamma = -1$, а при $Z_\\text{нд} = \\infty$ имеем $\\Gamma = +1$"
+        ],
+        "correct": [
+          0,
+          1,
+          3,
+          4
+        ],
+        "explanation": "По разделу 5.4.1 разрешающая способность $l_\\min = v \\tau_\\text{з.и.} / 2$, при уменьшении $\\tau_\\text{з.и.}$ растет ширина спектра и падает энергия. Для СВЧ трактов применяют перепады напряжения на диодах Ганна/ДНЗ. Недостаток метода — нечувствительность к понижению сопротивления изоляции."
+      }
+    ]
+  },
+  "6": {
+    "title": "Билет 6. Оптический спектр, радиометрия и фотометрия",
+    "description": "Спектр электромагнитного и оптического излучения, дисперсия, когерентность, поляризация, отражение, радиометрия и фотометрия, кривая МКО.",
+    "questions": [
+      {
+        "text": "Какой диапазон длин волн занимает весь оптический спектр и его видимая часть согласно разделу 4.1.1?",
+        "options": [
+          "Оптический: $10\\text{--}10^6$ нм; видимый: $370\\text{--}770$ нм",
+          "Оптический: $10\\text{--}10^6$ мкм; видимый: $0{,}85\\text{--}1{,}55$ мкм",
+          "Оптический: $100\\text{--}10^4$ нм; видимый: $400\\text{--}850$ нм",
+          "Оптический: $370\\text{--}770$ нм; видимый: $507\\text{--}555$ нм",
+          "Оптический: $1\\text{--}10^5$ нм; видимый: $500\\text{--}900$ нм"
+        ],
+        "correct": [
+          0
+        ],
+        "explanation": "В разделе 4.1.1 указано, что оптический спектр простирается от $10$ до $10^6$ нм (УФ, видимая и ИК области), а видимая часть спектра занимает $370\\text{--}770$ нм."
+      },
+      {
+        "text": "На каких длинах волн находятся максимумы кривой относительной спектральной чувствительности стандартного фотометрического наблюдателя МКО для дневного и сумеречного зрения?",
+        "options": [
+          "Дневное зрение: $650$ нм; сумеречное зрение: $555$ нм",
+          "Дневное зрение: $555$ нм; сумеречное зрение: $507$ нм",
+          "Дневное зрение: $507$ нм; сумеречное зрение: $555$ нм",
+          "Дневное зрение: $850$ нм; сумеречное зрение: $550$ нм",
+          "Дневное зрение: $480$ нм; сумеречное зрение: $420$ нм"
+        ],
+        "correct": [
+          1
+        ],
+        "explanation": "По разделу 4.1.3 (рис. 4.2) стандартная кривая МКО (1924 г.) для дневного зрения имеет максимум на $555$ нм, а для сумеречного зрения при низких освещенностях — на $507$ нм."
+      },
+      {
+        "text": "Какое явление называется дисперсией света в оптической среде?",
+        "options": [
+          "Ослабление интенсивности света из-за спонтанного поглощения фотонов",
+          "Изменение плоскости колебаний вектора электрического поля волны",
+          "Зависимость скорости распространения света в среде от длины волны",
+          "Разделение светового пучка на отраженную и преломленную составляющие",
+          "Рассеяние светового пучка при падении на шероховатую поверхность"
+        ],
+        "correct": [
+          2
+        ],
+        "explanation": "В разделе 4.1.2 дисперсия определена как изменение скорости света в среде в зависимости от длины волны (при этом скорость света в свободном пространстве постоянна)."
+      },
+      {
+        "text": "Какое основное требование предъявляется к средствам радиометрических измерений в оптическом диапазоне?",
+        "options": [
+          "Работа исключительно в узкой видимой полосе от 507 до 555 нм",
+          "Использование только когерентного лазерного излучения с накачкой",
+          "Точное совпадение спектральной характеристики с кривой дневного зрения МКО",
+          "Равномерность спектральной характеристики во всем измеряемом диапазоне",
+          "Высокое обратное напряжение питания не менее 2500 В"
+        ],
+        "correct": [
+          3
+        ],
+        "explanation": "Согласно разделу 4.1.3 радиометрия измеряет энергию оптического излучения в диапазоне $10\\text{--}10^6$ нм; основное требование к средствам радиометрии — равномерность спектральной характеристики во всем диапазоне частот."
+      },
+      {
+        "text": "Какие области входят в состав оптического спектра электромагнитных волн?",
+        "options": [
+          "Видимая область излучения ($370\\text{--}770$ нм)",
+          "Звуковой и ультразвуковой частотные диапазоны",
+          "Инфракрасная область излучения",
+          "Ультрафиолетовая область излучения",
+          "Диапазон крайневысоких (миллиметровых) радиоволн"
+        ],
+        "correct": [
+          0,
+          2,
+          3
+        ],
+        "explanation": "В разделе 4.1.1 отмечено, что оптический спектр ($10\\text{--}10^6$ нм) делится на три основные области: ультрафиолетовую, видимую и инфракрасную."
+      },
+      {
+        "text": "Какие утверждения верно характеризуют свойства оптического излучения при распространении и взаимодействии с веществом?",
+        "options": [
+          "Диффузное отражение происходит на гладкой поверхности без рассеяния пучка",
+          "Когерентными называют волны пучка, находящиеся в фазе друг с другом",
+          "Линейно поляризованный свет имеет колебания поля в одном направлении",
+          "Сумма долей отраженного, поглощенного и преломленного света равна единице",
+          "Монохроматический свет занимает одну частоту или очень узкую полосу частот"
+        ],
+        "correct": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "explanation": "По разделу 4.1.2 монохроматический свет одночастотен, когерентный — синфазен, линейно поляризованный — колеблется в одной плоскости, баланс долей равен 1. Без изменения расходимости отражает гладкая поверхность (зеркальное отражение), а диффузное происходит на шероховатой."
+      },
+      {
+        "text": "Какие основные различия существуют между радиометрическими и фотометрическими измерениями?",
+        "options": [
+          "Радиометрические приборы измеряют физическую энергию/мощность излучения",
+          "Фотометрические приборы комплектуют фильтрами под кривую наблюдателя МКО",
+          "Фотометрия применяется для измерения мощности инфракрасных лазеров 1550 нм",
+          "Фотометрия оценивает видимое излучение по зрительному ощущению человека",
+          "Радиометрия охватывает весь оптический диапазон от $10$ до $10^6$ нм"
+        ],
+        "correct": [
+          0,
+          1,
+          3,
+          4
+        ],
+        "explanation": "Согласно разделам 4.1.3 и 4.2.3 радиометрия измеряет энергию оптического излучения в диапазоне $10\\text{--}10^6$ нм, а фотометрия относится исключительно к видимому излучению и использует коррекцию под кривую МКО."
+      },
+      {
+        "text": "Почему погрешности оптических измерений даже на качественном оборудовании редко бывают ниже $10\\text{--}20\\%$?",
+        "options": [
+          "Из-за влияния паразитных (фоновых) засветок и излучений",
+          "Из-за старения оптических приемников и корректирующих фильтров",
+          "Из-за различия спектральных характеристик источников и приемников излучения",
+          "Из-за нелинейности характеристик оптических приемников",
+          "Из-за отсутствия стандартизованной скорости света в вакууме"
+        ],
+        "correct": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "explanation": "В разделах 4.1.4 и 4.2.3 перечислены причины значительных погрешностей оптических измерений ($10\\text{--}20\\%$): спектральное несоответствие источника и приемника, старение приемника и фильтров, паразитные излучения и нелинейность."
+      },
+      {
+        "text": "Какие особенности необходимо соблюдать при измерении освещенности или облученности поверхности оптическим приемником?",
+        "options": [
+          "Необходимо обеспечить освещение всей чувствительной поверхности приемника",
+          "Приемник должен располагаться непосредственно в плоскости исследуемой поверхности",
+          "Излучение обязательно ослабляют полупрозрачным зеркалом на $90\\%$",
+          "При наклонном падении вводят поправку на угловую чувствительность приемника",
+          "Ось приемника устанавливают под прямым углом к падающему световому потоку"
+        ],
+        "correct": [
+          0,
+          1,
+          3,
+          4
+        ],
+        "explanation": "По разделу 4.2.3 для измерения освещенности/облученности приемник располагают на поверхности перпендикулярно потоку (или вводят угловую поправку) при равномерном освещении всей его площади. Полупрозрачное зеркало (90% отражения) нужно для защиты приемника от мощных лазеров."
+      },
+      {
+        "text": "Какие приборы и оптические элементы применяют при радиометрических измерениях широкополосных источников света?",
+        "options": [
+          "Узкополосные оптические фильтры для выделения спектральных интервалов",
+          "Щелевые измерительные линии с емкостным штыревым зондом",
+          "Входная оптика: микроскопы, телескопы и волоконно-оптические зонды",
+          "Эталонные источники со спектральными свойствами, близкими к исследуемым",
+          "Спектрорадиометры с установленным перед приемником монохроматором"
+        ],
+        "correct": [
+          0,
+          2,
+          3,
+          4
+        ],
+        "explanation": "В разделе 4.2.3 описаны широкополосные радиометрические измерения с помощью фильтров и спектрорадиометров с монохроматором, входной оптикой (микроскопы, телескопы, зонды) и калибровкой по близким по спектру эталонам."
+      }
+    ]
+  },
+  "7": {
+    "title": "Билет 7. Оптические источники, приемники и измерения в ВОЛС",
+    "description": "Лампы накаливания, светодиоды и лазеры, фотоприемники и тепловые приемники, оптические измерители мощности (ОИМ), измерение затухания и оптические рефлектометры (OTDR).",
+    "questions": [
+      {
+        "text": "Какое физическое условие необходимо для создания оптического усиления (режима лазерной генерации) в активной среде?",
+        "options": [
+          "Преобладание населенности нижнего энергетического уровня ($N_1 > N_2$)",
+          "Полное отсутствие положительной обратной связи в оптическом резонаторе",
+          "Возбуждение исключительно спонтанных некогерентных переходов",
+          "Равномерная засветка кристалла белым светом вольфрамовой нити",
+          "Создание инверсной населенности энергетических уровней ($N_2 > N_1$)"
+        ],
+        "correct": [
+          4
+        ],
+        "explanation": "Согласно разделу 4.2.1.2 при $N_1 > N_2$ свет экспоненциально затухает, а при инверсной населенности $N_2 > N_1$ происходит экспоненциальное усиление за счет вынужденных (индуцированных) когерентных переходов."
+      },
+      {
+        "text": "Какой тип теплового оптического приемника чувствителен только к изменениям температуры и применяется в основном для измерения импульсной мощности лазеров?",
+        "options": [
+          "Пироэлектрический приемник на основе кристалла с температурной поляризацией",
+          "Болометр с тонким слоем зачерненного металла в мостовой схеме",
+          "Лавинный фотодиод, работающий в режиме счета отдельных фотонов",
+          "Фотоумножитель на базе фотоэмиссионного материала с напряжением до 2500 В",
+          "Термоэлектрический приемник на основе последовательных термопар"
+        ],
+        "correct": [
+          0
+        ],
+        "explanation": "В разделе 4.2.2.2 указано, что пироэлектрический приемник реагирует только на изменения температуры (не чувствителен к постоянному фону) и применяется главным образом для измерения импульсной мощности лазеров."
+      },
+      {
+        "text": "Какую долю излучения отражает полупрозрачное зеркало, устанавливаемое перед приемником ОИМ при измерении мощности мощного лазерного излучения?",
+        "options": [
+          "Около $25\\%$ излучения отражается, а около $75\\%$ проходит к приемнику",
+          "Около $90\\%$ излучения отражается, а около $10\\%$ проходит к приемнику",
+          "Около $10\\%$ излучения отражается, а около $90\\%$ проходит к приемнику",
+          "Около $99\\%$ излучения отражается, а около $1\\%$ проходит к приемнику",
+          "Около $50\\%$ излучения отражается, а около $50\\%$ проходит к приемнику"
+        ],
+        "correct": [
+          1
+        ],
+        "explanation": "Согласно разделу 4.2.4 для исключения нелинейных эффектов при измерении мощных лазерных пучков перед приемником ставят полупрозрачное зеркало, отражающее около $90\\%$ излучения и пропускающее около $10\\%$."
+      },
+      {
+        "text": "Какая формула связывает расстояние вдоль оптического волокна $l_\\text{ОВ}$ со временем задержки $t$ сигнала обратного рассеяния в оптическом рефлектометре?",
+        "options": [
+          "$l_\\text{ОВ} = v_\\text{гр} / (2t)$",
+          "$l_\\text{ОВ} = 2\\, v_\\text{гр}\\, t$",
+          "$l_\\text{ОВ} = 0{,}5\\, v_\\text{гр}\\, t$",
+          "$l_\\text{ОВ} = v_\\text{гр}\\, t$",
+          "$l_\\text{ОВ} = 0{,}5\\, c\\, t$"
+        ],
+        "correct": [
+          2
+        ],
+        "explanation": "По формуле (4.19) $l_\\text{ОВ} = 0{,}5 v_\\text{гр} t$, где коэффициент $0{,}5$ учитывает двойной путь светового импульса по волокну, а $v_\\text{гр}$ — групповая скорость распространения сигнала."
+      },
+      {
+        "text": "Какие три основных типа источников оптического сигнала используются при измерениях в оптическом диапазоне согласно разделу 4.2.1?",
+        "options": [
+          "Источники белого света с вольфрамовой лампой накаливания",
+          "Высокочастотные синтезаторы на базе ГУН",
+          "Светоизлучающие диоды (светодиодные источники)",
+          "Полупроводниковые и другие лазерные источники излучения",
+          "Генераторы качающейся частоты на диодах Ганна"
+        ],
+        "correct": [
+          0,
+          2,
+          3
+        ],
+        "explanation": "В разделе 4.2.1 перечислены три основных типа источников оптического сигнала: лампы с вольфрамовой нитью, светодиоды и лазеры."
+      },
+      {
+        "text": "Какие утверждения верно характеризуют различия между светодиодами и полупроводниковыми лазерами?",
+        "options": [
+          "Лазерная генерация начинается после превышения порогового тока накачки $I_\\text{п}$",
+          "Светодиод излучает некогерентный свет вследствие спонтанной рекомбинации",
+          "Светодиоды имеют более низкую стоимость и больший срок службы",
+          "Спектр излучения лазера значительно шире, чем спектр светодиода (50–200 нм)",
+          "Лазер излучает когерентный монохроматический свет с узким спектром"
+        ],
+        "correct": [
+          0,
+          1,
+          2,
+          4
+        ],
+        "explanation": "Согласно разделам 4.2.1.3 и 4.2.1.4 светодиоды основаны на спонтанной рекомбинации (некогерентны, спектр 50–200 нм, дешевле и долговечнее), а лазеры — на вынужденном излучении в резонаторе Фабри-Перо при токе выше порогового $I_\\text{п}$, поэтому их спектр намного уже."
+      },
+      {
+        "text": "Какие способы создания инверсной населенности в активной среде лазера указаны в разделе 4.2.1.2?",
+        "options": [
+          "Тепловое расширение черненой платиновой фольги",
+          "Инжекция электронов в полупроводниках",
+          "Электрический разряд в газах",
+          "Механическое сжатие кварцевого оптического волокна",
+          "Оптическая накачка в твердых диэлектриках"
+        ],
+        "correct": [
+          1,
+          2,
+          4
+        ],
+        "explanation": "В разделе 4.2.1.2 прямо перечислены три способа создания инверсной населенности: оптическая накачка в твердых диэлектриках, инжекция электронов в полупроводниках и электрический разряд в газах."
+      },
+      {
+        "text": "Какие особенности характеризуют различные типы фотоприемников согласно разделу 4.2.2.1?",
+        "options": [
+          "Лавинные фотодиоды используют лавинное размножение, но имеют высокий уровень шумов",
+          "Фоторезисторы работают без $p$-$n$-перехода, но имеют инерционность и гистерезис",
+          "$p$-$i$-$n$-фотодиоды имеют малую емкость перехода и более высокое быстродействие",
+          "Фототранзисторы обладают более высоким быстродействием, чем $p$-$i$-$n$-фотодиоды",
+          "Фотоумножитель имеет высокую чувствительность, но требует напряжения 300–2500 В"
+        ],
+        "correct": [
+          0,
+          1,
+          2,
+          4
+        ],
+        "explanation": "По разделу 4.2.2.1 фототранзисторы имеют чувствительность выше в 100–1000 раз, но из-за паразитной емкости $C_\\text{кб}$ их быстродействие хуже, чем у фотодиодов. Остальные характеристики полностью совпадают с текстом."
+      },
+      {
+        "text": "Какие методы и приборы применяют для измерения затухания в оптических кабелях и волокнах?",
+        "options": [
+          "Измерение отношения $y(t) = 10\\lg(P_0 / P(t))$ по логарифмической шкале рефлектометра",
+          "Метод обламывания (прямое измерение с разрушением волокна)",
+          "Метод обратного рассеяния с помощью оптического рефлектометра",
+          "Метод вносимых потерь (прямое измерение без разрушения волокна)",
+          "Измерение расстояния между узлами стоячей волны с помощью емкостного зонда"
+        ],
+        "correct": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "explanation": "В разделе 4.3.5 указаны два основных метода измерения затухания ОВ: обратного рассеяния (оптический рефлектометр, формула 4.18) и прямого измерения (метод вносимых потерь и метод обламывания)."
+      },
+      {
+        "text": "Какие физические явления обусловливают сигнал, регистрируемый оптическим рефлектометром, и особенности его рефлектограммы?",
+        "options": [
+          "Оптический соединитель полностью исключает отражение на входе волокна",
+          "При сварке волокон с разным обратным рассеянием возможен положительный скачок",
+          "Сварки и разъемные соединения вызывают скачки затухания на кривой ПОР",
+          "Рэлеевское рассеяние формирует спадающую экспоненту на однородных участках ОВ",
+          "Френелевские отражения создают выбросы в соединителях, дефектах и конце ОВ"
+        ],
+        "correct": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "explanation": "Согласно разделу 4.3.5.2 (рис. 4.19) на рефлектограмме наблюдаются начальный френелевский выброс от ОС, спадающая экспонента рэлеевского рассеяния, скачки в местах сварок/разъемов (включая положительные при стыковке волокон с разным ПОР) и отражение от торца."
+      }
+    ]
+  },
+  "8": {
+    "title": "Билет 8. Тестирование цифровых схем и МПС",
+    "description": "Причины неприменимости традиционных приборов к цифровым и микропроцессорным системам, программная автодиагностика, статическое тестирование, роль пробников и генераторов слов.",
+    "questions": [
+      {
+        "text": "Какое число логических каналов может потребоваться наблюдать одновременно при тестировании современных цифровых и микропроцессорных систем согласно разделу 6.1?",
+        "options": [
+          "Всегда ровно 16 каналов без возможности расширения",
+          "Не более 4 параллельных каналов данных",
+          "Не менее 1024 независимых каналов на каждом пробнике",
+          "Иногда до 64 логических процессов одновременно",
+          "Строго не более 2 каналов (аналогично осциллографу)"
+        ],
+        "correct": [
+          3
+        ],
+        "explanation": "В разделе 6.1 отмечено, что сложность тестирования цифровых схем традиционными приборами обусловлена многоканальностью: иногда необходимо просмотреть одновременно до 64 логических процессов."
+      },
+      {
+        "text": "На каком допущении основан метод статического тестирования микропроцессорной системы?",
+        "options": [
+          "Рабочая частота тактового генератора увеличивается в 10 раз выше номинальной",
+          "Входные линии схемы зондируются коротким пикосекундным перепадом напряжения",
+          "Все сигналы на шине данных сжимаются в 4-значный шестнадцатеричный код",
+          "Каждый выход микропроцессора проверяется по амплитудно-частотной характеристике",
+          "Операции МПС рассматриваются как последовательность электрических состояний, которые можно задавать искусственно"
+        ],
+        "correct": [
+          4
+        ],
+        "explanation": "Согласно разделу 6.1 метод статического тестирования основан на том, что если динамика процесса не интересует, систему можно тестировать искусственно, устанавливая все возможные состояния с помощью специального набора переключателей."
+      },
+      {
+        "text": "Какие два вида внутренних диагностических программ применяются в методе программной автодиагностики программируемых систем?",
+        "options": [
+          "Самозапускаемые и вызываемые по требованию оператора",
+          "Параллельно-временные и последовательно-временные",
+          "Синхронные с внешним тактом и асинхронные с внутренним генератором",
+          "Аналоговые пороговые и дискретные по модулю два",
+          "Статические однотактные и динамические широкополосные"
+        ],
+        "correct": [
+          0
+        ],
+        "explanation": "В разделе 6.1 прямо указано, что внутренние диагностические программы программной автодиагностики бывают двух видов: самозапускаемые и вызываемые по требованию оператора."
+      },
+      {
+        "text": "Какую функцию выполняют логические пробники (входные щупы) в составе сигнатурных и логических анализаторов при подключении к исследуемой схеме?",
+        "options": [
+          "Измерение коэффициента стоячей волны по напряжению в шине адреса",
+          "Съем цифровых сигналов (данных, тактовых, ПУСК, СТОП) и передача их на компараторы",
+          "Физическое отключение питания микропроцессорной системы при сбое",
+          "Генерация мощного СВЧ зондирующего импульса на базе диода Ганна",
+          "Выполнение оптико-электрического преобразования лазерного излучения"
+        ],
+        "correct": [
+          1
+        ],
+        "explanation": "По разделам 6.2.2 и 6.3.3 через пробники из исследуемого устройства поступают логические сигналы (данные, тактовые импульсы, сигналы ПУСК и СТОП), которые затем сортируются компараторами по уровню логического «0» или «1»."
+      },
+      {
+        "text": "Какие причины затрудняют или делают невозможным применение традиционных аналоговых приборов (осциллографов) для тестирования цифровых схем и МПС?",
+        "options": [
+          "Многоканальность исследуемых процессов (до десятков линий одновременно)",
+          "Очень большая трудоемкость и требование высокой квалификации оператора",
+          "Невозможность работы осциллографа с электрическими сигналами ниже 10 ГГц",
+          "Сложность, а иногда и невозможность устойчивой синхронизации осциллографа",
+          "Сложность наблюдения однократных и непериодических логических процессов"
+        ],
+        "correct": [
+          0,
+          1,
+          3,
+          4
+        ],
+        "explanation": "В разделе 6.1 перечислены именно эти четыре причины, обусловившие переход к новым методам тестирования цифровых и микропроцессорных систем."
+      },
+      {
+        "text": "Какие четыре основных метода тестирования цифровых схем и микропроцессорных систем выделены в разделе 6.1?",
+        "options": [
+          "Логический анализ",
+          "Сигнатурный анализ",
+          "Статическое тестирование",
+          "Импульсная оптическая рефлектометрия",
+          "Программная автодиагностика"
+        ],
+        "correct": [
+          0,
+          1,
+          2,
+          4
+        ],
+        "explanation": "Раздел 6.1 выделяет четыре основных метода тестирования цифровых схем и МПС: программную автодиагностику, статическое тестирование, логический анализ и сигнатурный анализ."
+      },
+      {
+        "text": "Какие параметры обычно задают с передней панели логического анализатора перед началом тестирования цифровой схемы?",
+        "options": [
+          "Угол поворота зеркала крутильного измерительного механизма",
+          "Частоту внутреннего тактового генератора (при работе в режиме АВД)",
+          "Вид индикации, режим работы и длительность цифровой задержки",
+          "Уровень компарирования с учетом логических уровней исследуемой схемы",
+          "Код запускающего слова и длительность задержки записи"
+        ],
+        "correct": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "explanation": "В разделе 6.2.2 перечислены вводимые перед началом работы параметры: вид индикации, режим работы, код запускающего слова, задержки записи и цифровая задержка, уровень компарирования и частота внутреннего ТГ (для АВД)."
+      },
+      {
+        "text": "Какие функции выполняют стимулирующие последовательности (тестовые слова), формируемые внешними генераторами или диагностической программой МПС?",
+        "options": [
+          "Стабилизация выходной мощности генератора качающейся частоты в САЦ",
+          "Задание границ временного интервала измерения с помощью фронтов ПУСК и СТОП",
+          "Изменение логических состояний исследуемых узлов и шин цифровой схемы",
+          "Формирование последовательности данных для последующего сжатия в сигнатуру",
+          "Возбуждение детерминированной реакции устройства для записи анализатором"
+        ],
+        "correct": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "explanation": "Согласно разделам 6.2.1 и 6.3.2 внешние стимулы и диагностические программы МПС вырабатывают последовательности логических слов, переводящие схему через заданные состояния для фиксации их логическим или сигнатурным анализатором."
+      },
+      {
+        "text": "Какие задачи решает тестирование цифровых устройств, микропроцессоров и микропроцессорных систем согласно разделу 6.1?",
+        "options": [
+          "Измерение спектральной плотности излучения белого света",
+          "Техническая диагностика текущего состояния узлов схемы",
+          "Проверка качества функционирования цифрового устройства или системы",
+          "Контроль допусков фланцевых соединений волноводов миллиметрового диапазона",
+          "Отыскание и локализация возникающих неисправностей и сбоев"
+        ],
+        "correct": [
+          1,
+          2,
+          4
+        ],
+        "explanation": "По определению раздела 6.1 тестирование проводят с целью проверки качества функционирования цифрового устройства или системы, диагностики и отыскания неисправностей."
+      },
+      {
+        "text": "Какие утверждения верно описывают особенности применения программной автодиагностики при проектировании и эксплуатации МПС?",
+        "options": [
+          "Указания по проведению автодиагностики отражают в технической инструкции",
+          "Применение автодиагностики предусматривают еще на этапе проектирования системы",
+          "Оператор может запускать специальные диагностические подпрограммы по требованию",
+          "Самозапускаемые программы стартуют автоматически при включении или сбросе",
+          "Программная автодиагностика полностью заменяет необходимость отладки аппаратуры"
+        ],
+        "correct": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "explanation": "В разделе 6.1 отмечено, что использование автодиагностики закладывается при проектировании и отражается в инструкции; программы делятся на самозапускаемые и вызываемые по требованию оператора."
+      }
+    ]
+  },
+  "9": {
+    "title": "Билет 9. Логические анализаторы: режимы, триггеры, индикация",
+    "description": "Анализаторы логических состояний (АЛС) и временных диаграмм (АВД), синхронная и асинхронная запись, структурная схема и узлы запуска, виды индикации.",
+    "questions": [
+      {
+        "text": "Во сколько раз частота внутреннего тактового генератора анализатора временных диаграмм (АВД) должна превышать частоту исследуемой схемы во избежание потерь информации?",
+        "options": [
+          "В $1{,}5\\text{--}2$ раза больше частоты исследуемой схемы",
+          "В $2\\text{--}4$ раза меньше частоты исследуемой схемы",
+          "В $4\\text{--}10$ раз больше частоты исследуемой схемы",
+          "Строго равна частоте исследуемой схемы ($1:1$)",
+          "В $50\\text{--}100$ раз больше частоты исследуемой схемы"
+        ],
+        "correct": [
+          2
+        ],
+        "explanation": "В разделе 6.2.1 указано, что в асинхронном режиме (АВД) во избежание потерь записи информации частота внутреннего тактового генератора должна быть в $4\\text{--}10$ раз выше частоты исследуемой схемы."
+      },
+      {
+        "text": "Какое различие в тактировании записи данных во внутреннюю память существует между АЛС и АВД?",
+        "options": [
+          "В АЛС память заполняется без тактирования по непрерывному аналоговому сигналу",
+          "Оба типа анализаторов используют только стробирующие импульсы ПУСК и СТОП",
+          "Оба типа анализаторов работают исключительно от внутреннего тактового генератора",
+          "АЛС — синхронная запись от внешнего такта схемы; АВД — асинхронная от внутреннего ТГ",
+          "АЛС — асинхронная запись от внутреннего ТГ; АВД — синхронная от внешнего такта"
+        ],
+        "correct": [
+          3
+        ],
+        "explanation": "Согласно разделу 6.2.1 АЛС называют синхронными анализаторами (работают от генератора тактовых импульсов исследуемой схемы), а АВД — асинхронными (используют собственный внутренний тактовый генератор)."
+      },
+      {
+        "text": "Какой узел в обобщенной структурной схеме логического анализатора сравнивает входные слова с заданным запускающим словом и управляет устройством запуска?",
+        "options": [
+          "Схема преобразования информации (СПИ)",
+          "Счетчик задержки записи (СЗЗ)",
+          "Счетчик цифровой задержки (СЦЗ)",
+          "Входной компаратор уровня ($K_0, \\dots, K_n$)",
+          "Компаратор кодов (КК)"
+        ],
+        "correct": [
+          4
+        ],
+        "explanation": "В разделе 6.2.2 (рис. 6.2) компаратор кодов КК сравнивает поступающую информацию с заданной с передней панели и при совпадении запускающего слова вырабатывает сигнал на устройство запуска УЗ."
+      },
+      {
+        "text": "Какая пара осей используется при отображении данных в логическом анализаторе в виде таблицы истинности?",
+        "options": [
+          "По горизонтали — слова, по вертикали — ось событий (координаты «слово – событие»)",
+          "По горизонтали — длина волокна, по вертикали — уровень обратного рассеяния",
+          "По горизонтали — частота качания, по вертикали — модуль коэффициента отражения",
+          "По горизонтали — время, по вертикали — амплитуда напряжения в вольтах",
+          "По горизонтали — старший байт, по вертикали — мнимая часть $S$-параметра"
+        ],
+        "correct": [
+          0
+        ],
+        "explanation": "В разделе 6.2.3 указано, что табличный дисплей воспроизводит информацию в координатах «слово – событие», где по горизонтали располагаются слова (в 2-, 8- или 16-ричном формате), а вертикальная ось — ось событий."
+      },
+      {
+        "text": "Какие утверждения верно характеризуют различие глубины памяти и быстродействия современных АЛС и АВД согласно разделу 6.2?",
+        "options": [
+          "Глубина памяти в АЛС существенно меньше (например, до 64 бит/канал)",
+          "АЛС с быстродействием 50 МГц не способны различать импульсы короче 100 нс",
+          "Частота работы современных АВД лежит в пределах $50\\text{--}500$ МГц",
+          "Типичное быстродействие АЛС составляет $10\\text{--}50$ МГц",
+          "Глубина памяти в АВД значительно больше (2048 бит/канал и выше)"
+        ],
+        "correct": [
+          0,
+          2,
+          3,
+          4
+        ],
+        "explanation": "По разделам 6.2.1 и 6.2.2 глубина памяти АЛС порядка 64 бит/канал, АВД — 2048 бит/канал и более; быстродействие АЛС $10\\text{--}50$ МГц, АВД — $50\\text{--}500$ МГц. При 50 МГц анализатор различает «паразитные» импульсы длительностью $5\\text{--}10$ нс."
+      },
+      {
+        "text": "Какие функции выполняют счетчики задержки СЗЗ и СЦЗ в структурной схеме логического анализатора?",
+        "options": [
+          "Выполняют побитовое сложение входного потока данных по модулю два",
+          "СЦЗ задерживает разрешение записи в память на заданное число тактовых импульсов",
+          "Преобразуют 16-разрядное слово в координаты точки на экране карты состояний",
+          "СЗЗ задерживает разрешение записи в память на заданное число запускающих слов",
+          "Совместно с УЗ позволяют гибко выбирать интересующий фрагмент программы или сбоя"
+        ],
+        "correct": [
+          1,
+          3,
+          4
+        ],
+        "explanation": "В разделе 6.2.2 определено: СЗЗ (счетчик задержки записи) задерживает разрешение записи на заданное число запускающих слов, а СЦЗ (счетчик цифровой задержки) — на заданное число тактовых импульсов."
+      },
+      {
+        "text": "Какие четыре основных вида индикации информации применяют в многоканальных логических анализаторах с ЭЛТ-дисплеем?",
+        "options": [
+          "Круговая диаграмма полных сопротивлений Вольперта",
+          "Квазивременные логические диаграммы",
+          "Графы (информация по оси $Y$, время по оси $X$)",
+          "Таблица чисел (таблица истинности)",
+          "Карта состояний (16-разрядное слово в виде точки или штриха)"
+        ],
+        "correct": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "explanation": "Раздел 6.2.3 выделяет четыре вида индикации в многоканальных логических анализаторах: таблица истинности, временные диаграммы, карта состояний и графы."
+      },
+      {
+        "text": "Какие особенности присущи отображению информации в виде карты состояний?",
+        "options": [
+          "По мерцанию отдельных точек можно выявлять перемежающиеся сбои",
+          "Каждое слово выводится отдельной строкой в шестнадцатеричной таблице команд",
+          "Каждое 16-разрядное слово делится на две группы по 8 бит для двух ЦАП",
+          "По яркости точек на экране находят наиболее часто встречающиеся слова программы",
+          "Выходы ЦАП управляют горизонтальной и вертикальной отклоняющими пластинами ЭЛТ"
+        ],
+        "correct": [
+          0,
+          2,
+          3,
+          4
+        ],
+        "explanation": "В разделе 6.2.3 описана карта состояний: 16-разрядное слово делится на две 8-битные группы, поступающие на два ЦАП и отклоняющие пластины ЭЛТ; видны петли программы, по яркости — частые слова, по мерцанию — перемежающиеся сбои."
+      },
+      {
+        "text": "На каких этапах проектирования и отладки микропроцессорных систем преимущественно применяют АВД и АЛС?",
+        "options": [
+          "АВД удобен для поиска коротких «паразитных» импульсов благодаря схеме детектирования",
+          "АВД используют на начальной стадии при отладке аппаратных средств",
+          "АЛС применяют на конечной стадии при отладке программного обеспечения",
+          "Специализированные АЛС способны отображать команды микропроцессора в виде мнемоник",
+          "АЛС применяют исключительно для проверки кабельных сборок на оптических волокнах"
+        ],
+        "correct": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "explanation": "По разделу 6.2.2 и 6.2.3 АВД применяют на начальном этапе отладки аппаратуры (ловля коротких «паразитных» импульсов), а АЛС — на конечном этапе отладки ПО (отображение фрагментов программы в коде или в виде команд микропроцессора)."
+      },
+      {
+        "text": "Какие утверждения верно описывают представление данных в двоичном, восьмеричном и шестнадцатеричном форматах на табличном дисплее?",
+        "options": [
+          "12-битные слова разбивают на слоги по 3 бита для восьмеричного кода",
+          "Обычно на временной диаграмме одновременно наблюдают восемь каналов",
+          "Наличие внутренней памяти позволяет просматривать однократные процессы",
+          "В портативных светодиодных анализаторах сразу видны все 128 каналов",
+          "12-битные слова разбивают на слоги по 4 бита для шестнадцатеричного кода"
+        ],
+        "correct": [
+          0,
+          1,
+          2,
+          4
+        ],
+        "explanation": "В разделе 6.2.3 указано, что для удобства чтения 12-битные слова делят на слоги по 4 бита (16-ричный код) и по 3 бита (8-ричный код), на экране временных диаграмм обычно наблюдают 8 каналов, а в портативных приборах — однострочную индикацию одного слова."
+      }
+    ]
+  },
+  "10": {
+    "title": "Билет 10. Сигнатурный анализ и комплексный срез СИМД",
+    "description": "Принцип формирования сигнатуры, 16-разрядный регистр сдвига с обратными связями (ПСП/ЛОС), достоверность сигнатурного анализа, структурная схема и комплексные вопросы по всем разделам СИМД.",
+    "questions": [
+      {
+        "text": "Чему равна вероятность получения одинаковых сигнатур для двух двоичных тест-последовательностей, отличающихся только одним битом?",
+        "options": [
+          "Строго равна единице ($P = 1$)",
+          "Строго равна нулю ($P = 0$)",
+          "Не превышает $0{,}000015$",
+          "Составляет ровно $0{,}5$ ($50\\%$)",
+          "Не превышает $0{,}0625$ ($1/16$)"
+        ],
+        "correct": [
+          1
+        ],
+        "explanation": "По разделу 6.3.2 достоверность сигнатурного анализа: одинаковые последовательности дают равные сигнатуры с вероятностью $1$; отличающиеся одним битом — с вероятностью $0$; отличающиеся несколькими битами — не выше $0{,}000015$."
+      },
+      {
+        "text": "Из каких основных элементов состоит формирователь двоичного кода сигнатуры согласно разделу 6.3.2?",
+        "options": [
+          "32-разрядное ОЗУ, дешифратор адреса и кварцевый генератор опорной частоты",
+          "Четыре направленных ответвителя, два смесителя и схема фазовой автоподстройки",
+          "16-разрядный регистр сдвига, четыре сумматора по модулю два и цепи обратной связи",
+          "8-разрядный счетчик импульсов, два компаратора уровня и аналоговый интегратор",
+          "Два 8-битных ЦАП, управляющих отклоняющими пластинами электронно-лучевой трубки"
+        ],
+        "correct": [
+          2
+        ],
+        "explanation": "Согласно разделу 6.3.2 сигнатура формируется в схеме, содержащей 16-разрядный регистр сдвига (16 триггеров), четыре последовательно соединенных сумматора по модулю два и цепи обратной связи."
+      },
+      {
+        "text": "Какое сообщение выводится на дисплее сигнатурного анализатора, если результаты формирования сигнатур в двух последовательных циклах измерения (в блоках БП1 и БП2) не совпадают?",
+        "options": [
+          "«Инверсия кода» (нечетное число единиц на входах сумматоров)",
+          "«Потеря синхронизации» (отсутствие сигнала от внутреннего генератора)",
+          "«Переполнение регистра» (превышение допустимой длины ворот)",
+          "«Нестабильная сигнатура» (обнаружение случайного сбоя в устройстве)",
+          "«Рассогласование тракта» (превышение порогового значения КСВН)"
+        ],
+        "correct": [
+          3
+        ],
+        "explanation": "В разделе 6.3.3 указано, что БП1 хранит сигнатуру одного цикла, а БП2 — двух последовательных циклов. При их несовпадении высвечивается надпись «Нестабильная сигнатура», что позволяет выявлять случайные сбои."
+      },
+      {
+        "text": "Какой прибор обеспечивает одновременное измерение как модуля, так и фазы коэффициента отражения $S_{11}$ и передачи $S_{21}$ в СВЧ/КВЧ диапазоне?",
+        "options": [
+          "Логический анализатор временных диаграмм (АВД)",
+          "Оптический измеритель мощности (ОИМ) с фотодиодом",
+          "Сигнатурный анализатор с четырьмя сумматорами по модулю два",
+          "Скалярный анализатор цепей (прибор вида Р2)",
+          "Векторный анализатор цепей (прибор вида Р4)"
+        ],
+        "correct": [
+          4
+        ],
+        "explanation": "Комплексный вопрос (раздел 5.1.2): только векторный анализатор цепей (ВАЦ, подгруппа Р4) измеряет комплексные значения (модули и фазы) $S$-параметров."
+      },
+      {
+        "text": "Какие утверждения верно описывают закономерности работы схемы формирования сигнатуры (регистр сдвига с обратными связями по модулю два)?",
+        "options": [
+          "Независимо от длины тест-последовательности анализируется только 16-битный остаток",
+          "При нечетном числе «1» на вторых входах сумматоров входной бит инвертируется",
+          "До начала цикла измерения все 16 триггеров регистра сбрасываются в «0»",
+          "При четном числе «1» (или всех «0») на обратных связях входной бит проходит без инверсии",
+          "Сигнатура зависит от изменений данных в промежутках между фронтами тактовых импульсов"
+        ],
+        "correct": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "explanation": "По разделам 6.3.2 и 6.3.3 все триггеры изначально в «0», четность единиц определяет инверсию входного бита, всегда выполняется сжатие в 16-битное число (4 знака модифицированного 16-ричного кода), а изменения данных между фронтами такта не влияют."
+      },
+      {
+        "text": "Какие три основные операции реализуются в структурной схеме сигнатурного анализатора согласно разделу 6.3.3?",
+        "options": [
+          "Построение карты состояний с помощью двух восьмибитных ЦАП",
+          "Отображение четырехзначной сигнатуры и контроль стабильности между циклами",
+          "Формирование тест-последовательности с помощью временных ворот ПУСК–СТОП",
+          "Вычисление фазового сдвига между опорным и измерительным каналами ВГД",
+          "Формирование двоичного кода сигнатуры (сжатие последовательности)"
+        ],
+        "correct": [
+          1,
+          2,
+          4
+        ],
+        "explanation": "В разделе 6.3.3 прямо перечислены три основные операции сигнатурного анализатора: формирование тест-последовательности, формирование сигнатуры и отображение сигнатуры."
+      },
+      {
+        "text": "Какие сигналы поступают из исследуемого микропроцессорного устройства в сигнатурный анализатор через пробники?",
+        "options": [
+          "Тактовые импульсы исследуемого устройства для синхронизации всех узлов",
+          "Последовательность проверяемых данных из контролируемой точки схемы",
+          "Опорный гармонический сигнал промежуточной частоты от гетеродина",
+          "Сигнал останова СТОП, задающий срез временных ворот",
+          "Сигнал запуска ПУСК, задающий фронт стробирующих временных ворот"
+        ],
+        "correct": [
+          0,
+          1,
+          3,
+          4
+        ],
+        "explanation": "Согласно разделу 6.3.3 в анализатор поступают данные, тактовые импульсы исследуемого устройства (синхронизирующие все узлы), сигнал ПУСК (фронт ворот) и сигнал СТОП (срез ворот)."
+      },
+      {
+        "text": "Какие показатели достоверности сигнатурного анализа подтверждены в разделе 6.3.2?",
+        "options": [
+          "Откалиброванная сигнатура представляется четырьмя знаками 16-ричного кода",
+          "Вероятность одинаковых сигнатур для идентичных последовательностей равна $1$",
+          "Вероятность пропуска многобитовой ошибки составляет около $10\\text{--}20\\%$",
+          "Вероятность совпадения при ошибке в одном бите равна $0$",
+          "Вероятность совпадения при многобитовых ошибках не превышает $0{,}000015$"
+        ],
+        "correct": [
+          0,
+          1,
+          3,
+          4
+        ],
+        "explanation": "В разделах 6.3.1–6.3.2 указаны именно эти четыре показателя: 4-значный модифицированный 16-ричный код, $P(\\text{идентичные}) = 1$, $P(\\text{1 бит}) = 0$, $P(\\text{несколько бит}) \\le 0{,}000015$."
+      },
+      {
+        "text": "Какие соответствия между физическими величинами и разделами измерений курса СИМД являются правильными?",
+        "options": [
+          "Карта состояний и квазивременная диаграмма — логический анализ МПС",
+          "Постоянная времени крутильного ваттметра — фотометрические измерения",
+          "Поток обратного рассеяния и кривая МКО — раздел оптических измерений",
+          "КСВН и матрица рассеяния $[S]$ — раздел СВЧ/КВЧ измерений",
+          "Четырехзначный модифицированный код в БП1/БП2 — сигнатурный анализ МПС"
+        ],
+        "correct": [
+          0,
+          2,
+          3,
+          4
+        ],
+        "explanation": "Итоговый срез по всем разделам СИМД: КСВН и $[S]$ относятся к разделу 5 (СВЧ/КВЧ), ПОР и кривая МКО — к разделу 4 (оптика), карта состояний/АВД — к разделу 6.2 (логический анализ), БП1/БП2 с 4-значным кодом — к разделу 6.3 (сигнатурный анализ)."
+      },
+      {
+        "text": "Какие пары «измеряемый параметр — формула расчета» верно соответствуют курсу СИМД?",
+        "options": [
+          "Модуль коэффициента отражения: $|\\Gamma| = (\\text{КСВН} - 1)/(\\text{КСВН} + 1)$",
+          "Затухание на рефлектограмме в логарифмическом масштабе: $y(t) = 10\\lg(P_0 / P(t))$",
+          "КСВН при квадратичном детекторе ИЛ: $\\text{КСВН} = \\alpha_\\max / \\alpha_\\min$",
+          "Длина волны излучения светодиода: $\\lambda = \\hbar c / E$",
+          "Расстояние до неоднородности в линии (СВЧ и ВОЛС): $l = v t / 2$"
+        ],
+        "correct": [
+          0,
+          1,
+          3,
+          4
+        ],
+        "explanation": "Комплексная проверка формул курса СИМД: (5.6) $|\\Gamma| = (\\text{КСВН}-1)/(\\text{КСВН}+1)$, (5.36) и (4.19) $l = vt/2$, (4.18) $y(t) = 10\\lg(P_0/P(t))$, (4.2) $\\lambda = \\hbar c/E$. Для квадратичного детектора ИЛ по (5.29) используется квадратный корень: $\\text{КСВН} = \\sqrt{\\alpha_\\max / \\alpha_\\min}$."
+      }
+    ]
+  }
+};
+
+    function showAccess() {
+      document.getElementById('accessScreen').classList.add('hidden');
+    }
+
+    function denyAccess() {
+      document.getElementById('acIcon').textContent = '🔒';
+      document.getElementById('acTitle').textContent = 'Доступ закрыт';
+      document.getElementById('acSub').textContent = 'Открой бота @bsuir_test_bot для получения доступа к тесту.';
+      document.getElementById('acBtnWrap').innerHTML = `<a class="ac-btn" href="${BOT_LINK}" target="_blank">Открыть бота</a>`;
+    }
+
+    async function checkAccess() {
+      const tg = window.Telegram && window.Telegram.WebApp;
+      if (!tg || !tg.initData || tg.initData.length === 0) {
+        showAccess();
+        return;
+      }
+      tg.ready();
+      tg.expand();
+      const testId = new URLSearchParams(window.location.search).get('test') || DEFAULT_TEST_ID;
+      try {
+        const resp = await fetch(VERIFY_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ initData: tg.initData, testId })
+        });
+        const data = await resp.json();
+        if (data.ok) showAccess();
+        else denyAccess();
+      } catch (e) {
+        document.getElementById('acIcon').textContent = '⚠️';
+        document.getElementById('acTitle').textContent = 'Ошибка связи';
+        document.getElementById('acSub').textContent = 'Не удалось проверить доступ. Попробуй позже.';
+        document.getElementById('acBtnWrap').innerHTML = `<button class="ac-btn" onclick="checkAccess()">Повторить</button>`;
+      }
+    }
+
+    const safeStorage = {
+      _data: {},
+      getItem(key) {
+        try {
+          if (window.location.protocol !== 'file:' && window.localStorage) {
+            return window.localStorage.getItem(key);
+          }
+        } catch (e) {}
+        return this._data[key] !== undefined ? this._data[key] : null;
+      },
+      setItem(key, val) {
+        try {
+          if (window.location.protocol !== 'file:' && window.localStorage) {
+            window.localStorage.setItem(key, val);
+            return;
+          }
+        } catch (e) {}
+        this._data[key] = val;
+      }
+    };
+
+    let initialErrors = [];
+    try {
+      const e = safeStorage.getItem(STORAGE_ERRORS);
+      initialErrors = e ? JSON.parse(e) : [];
+      if (!Array.isArray(initialErrors)) initialErrors = [];
+    } catch (e) { initialErrors = []; }
+
+    let S = { mode: 'ticket', ticket: null, qs: [], ci: 0, ok: 0, err: 0, total: 0, errors: initialErrors };
+    try {
+      const s = safeStorage.getItem(STORAGE_STATS);
+      if (s) {
+        const p = JSON.parse(s);
+        if (p && typeof p.total === 'number') {
+          S.ok = p.ok || 0;
+          S.err = p.err || 0;
+          S.total = p.total || 0;
+        }
+      }
+    } catch (e) {}
+
+    let selectedOrigIndices = [];
+    let currentOrder = [];
+    let sessionScore = 0;
+    let isAnswered = false;
+    let lastMode = 'ticket';
+    let lastTicket = null;
+
+    function renderMath(el) {
+      if (window.renderMathInElement) {
+        try {
+          window.renderMathInElement(el || document.body, {
+            delimiters: [
+              { left: '$$', right: '$$', display: true },
+              { left: '$', right: '$', display: false }
+            ],
+            throwOnError: false
+          });
+        } catch (e) {}
+      }
+    }
+
+    function save() {
+      safeStorage.setItem(STORAGE_STATS, JSON.stringify({ ok: S.ok, err: S.err, total: S.total }));
+      safeStorage.setItem(STORAGE_ERRORS, JSON.stringify(S.errors));
+    }
+
+    function upStats() {
+      document.getElementById('sTotal').textContent = S.total;
+      document.getElementById('sOk').textContent = S.ok;
+      document.getElementById('sErr').textContent = S.err;
+      document.getElementById('sPct').textContent = S.total ? Math.round((S.ok / S.total) * 100) + '%' : '—';
+    }
+
+    function resetStats() {
+      if (!confirm('Сбросить всю статистику и список ошибок?')) return;
+      S.ok = 0; S.err = 0; S.total = 0; S.errors = [];
+      save();
+      upStats();
+      if (S.mode === 'errors') setMode('ticket');
+    }
+
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function getAllUniqueRefs() {
+      const seen = new Set();
+      const refs = [];
+      Object.keys(ticketsData).sort((a, b) => Number(a) - Number(b)).forEach(tId => {
+        ticketsData[tId].questions.forEach((q, qIdx) => {
+          const sig = q.text.trim().toLowerCase() + '||' + q.options.map(o => o.trim().toLowerCase()).join('|');
+          if (!seen.has(sig)) {
+            seen.add(sig);
+            refs.push({ tId, qIdx });
+          }
+        });
+      });
+      return refs;
+    }
+
+    function renderTicketGrid() {
+      const grid = document.getElementById('ticketGrid');
+      grid.innerHTML = '';
+      Object.keys(ticketsData).sort((a, b) => Number(a) - Number(b)).forEach(tId => {
+        const t = ticketsData[tId];
+        const card = document.createElement('div');
+        card.className = 'ticket-card';
+        card.onclick = () => startTicket(tId);
+        card.innerHTML = `<div class="ticket-num">${t.title}</div><div class="ticket-desc">${t.description || (t.questions.length + ' вопросов')}</div>`;
+        grid.appendChild(card);
+      });
+    }
+
+    function setActiveModeBtn(mode) {
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+      const map = { ticket: 'modeTicket', random: 'modeRandom', all: 'modeAll', errors: 'modeErrors' };
+      const el = document.getElementById(map[mode]);
+      if (el) el.classList.add('active');
+    }
+
+    function setMode(mode) {
+      S.mode = mode;
+      setActiveModeBtn(mode);
+      if (mode === 'ticket') {
+        document.getElementById('quizScreen').classList.remove('active');
+        document.getElementById('resultsScreen').classList.remove('active');
+        document.getElementById('selectScreen').classList.add('active');
+        renderTicketGrid();
+        return;
+      }
+      let refs = [];
+      if (mode === 'random') {
+        refs = shuffle(getAllUniqueRefs()).slice(0, RANDOM_COUNT);
+      } else if (mode === 'all') {
+        refs = getAllUniqueRefs();
+      } else if (mode === 'errors') {
+        if (!S.errors.length) {
+          alert('Ошибок пока нет — отличный результат!');
+          setMode('ticket');
+          return;
+        }
+        refs = S.errors.map(k => {
+          const [tId, qIdx] = k.split(':');
+          return { tId, qIdx: Number(qIdx) };
+        }).filter(r => ticketsData[r.tId] && ticketsData[r.tId].questions[r.qIdx]);
+        if (!refs.length) {
+          S.errors = [];
+          save();
+          setMode('ticket');
+          return;
+        }
+      }
+      startQuiz(refs, mode, null);
+    }
+
+    function startTicket(tId) {
+      const refs = ticketsData[tId].questions.map((_, qIdx) => ({ tId, qIdx }));
+      startQuiz(refs, 'ticket', tId);
+    }
+
+    function startQuiz(refs, mode, tId) {
+      lastMode = mode;
+      lastTicket = tId;
+      S.mode = mode;
+      S.ticket = tId;
+      S.qs = refs;
+      S.ci = 0;
+      sessionScore = 0;
+      document.getElementById('selectScreen').classList.remove('active');
+      document.getElementById('resultsScreen').classList.remove('active');
+      document.getElementById('quizScreen').classList.add('active');
+      loadQuestion();
+    }
+
+    function retryLast() {
+      if (lastMode === 'ticket' && lastTicket) startTicket(lastTicket);
+      else setMode(lastMode);
+    }
+
+    function loadQuestion() {
+      isAnswered = false;
+      selectedOrigIndices = [];
+      const item = S.qs[S.ci];
+      const q = ticketsData[item.tId].questions[item.qIdx];
+
+      let title = ticketsData[item.tId].title;
+      if (S.mode === 'random') title = '10 случайных вопросов СИМД';
+      else if (S.mode === 'all') title = 'Все вопросы СИМД';
+      else if (S.mode === 'errors') title = 'Работа над ошибками';
+      document.getElementById('currentTicketTitle').textContent = title;
+
+      const total = S.qs.length;
+      document.getElementById('progressText').textContent = `Вопрос ${S.ci + 1} из ${total}`;
+      document.getElementById('progressBar').style.width = `${((S.ci + 1) / total) * 100}%`;
+
+      const badge = document.getElementById('qTypeBadge');
+      badge.textContent = q.correct.length > 1 ? 'выберите все верные варианты' : 'один или несколько вариантов — выберите верный';
+
+      const qEl = document.getElementById('questionText');
+      qEl.textContent = q.text;
+      document.getElementById('explanationBox').style.display = 'none';
+      document.getElementById('colorLegend').classList.remove('show');
+
+      const list = document.getElementById('optionsList');
+      list.innerHTML = '';
+      currentOrder = shuffle(q.options.map((_, i) => i));
+
+      currentOrder.forEach((origIdx, dispPos) => {
+        const card = document.createElement('div');
+        card.className = 'option-item';
+        card.dataset.origIdx = origIdx;
+        card.dataset.dispPos = dispPos;
+        card.onclick = () => selectOption(origIdx, card);
+        card.innerHTML = `<span class="opt-letter">${DISPLAY_LETTERS[dispPos]})</span><div class="option-text"></div>`;
+        card.querySelector('.option-text').textContent = q.options[origIdx];
+        list.appendChild(card);
+      });
+
+      renderMath(document.getElementById('quizScreen'));
+      const btn = document.getElementById('actionBtn');
+      btn.textContent = 'Ответить';
+      btn.disabled = true;
+    }
+
+    function selectOption(origIdx, el) {
+      if (isAnswered) return;
+      const pos = selectedOrigIndices.indexOf(origIdx);
+      if (pos > -1) {
+        selectedOrigIndices.splice(pos, 1);
+        el.classList.remove('selected');
+      } else {
+        selectedOrigIndices.push(origIdx);
+        el.classList.add('selected');
+      }
+      document.getElementById('actionBtn').disabled = selectedOrigIndices.length === 0;
+    }
+
+    function handleAction() {
+      const btn = document.getElementById('actionBtn');
+      if (!isAnswered) {
+        isAnswered = true;
+        const item = S.qs[S.ci];
+        const q = ticketsData[item.tId].questions[item.qIdx];
+        const qKey = `${item.tId}:${item.qIdx}`;
+        const correctSet = new Set(q.correct);
+        const selectedSet = new Set(selectedOrigIndices);
+
+        const isExact = selectedSet.size === correctSet.size && [...correctSet].every(x => selectedSet.has(x));
+        S.total++;
+        if (isExact) {
+          S.ok++;
+          sessionScore++;
+          S.errors = S.errors.filter(k => k !== qKey);
+        } else {
+          S.err++;
+          if (!S.errors.includes(qKey)) S.errors.push(qKey);
+        }
+        save();
+        upStats();
+
+        const correctDisplayLetters = [];
+        document.querySelectorAll('#optionsList .option-item').forEach(el => {
+          el.classList.add('locked');
+          const origIdx = Number(el.dataset.origIdx);
+          const dispPos = Number(el.dataset.dispPos);
+          const inC = correctSet.has(origIdx);
+          const inS = selectedSet.has(origIdx);
+          if (inC) {
+            correctDisplayLetters.push(DISPLAY_LETTERS[dispPos]);
+            el.classList.add(inS ? 'correct' : 'missed');
+          } else if (inS) {
+            el.classList.add('wrong');
+          }
+        });
+
+        document.getElementById('colorLegend').classList.add('show');
+        const expHead = document.getElementById('explanationHead');
+        expHead.textContent = (isExact ? '✅ Верно: ' : '❌ Неверно. Верно: ') + correctDisplayLetters.join(', ');
+        const expText = document.getElementById('explanationText');
+        expText.textContent = q.explanation;
+        const expBox = document.getElementById('explanationBox');
+        expBox.style.display = 'block';
+        renderMath(expBox);
+
+        btn.textContent = S.ci + 1 < S.qs.length ? 'Следующий вопрос →' : 'Завершить тест';
+      } else {
+        if (S.ci + 1 < S.qs.length) {
+          S.ci++;
+          loadQuestion();
+        } else {
+          showResults();
+        }
+      }
+    }
+
+    function showResults() {
+      document.getElementById('quizScreen').classList.remove('active');
+      document.getElementById('resultsScreen').classList.add('active');
+      const total = S.qs.length;
+      document.getElementById('resultsScore').innerHTML = `${sessionScore} <span>/ ${total}</span>`;
+      const pct = total ? (sessionScore / total) * 100 : 0;
+      let msg = 'Рекомендуется повторить разделы 4–6 конспекта СИМД.';
+      if (pct >= 80) msg = 'Отличный результат! Уверенное знание СВЧ/КВЧ, оптических измерений и цифровой диагностики.';
+      else if (pct >= 50) msg = 'Хороший результат. Повторите S-параметры, ваттметры СВЧ и режимы логического анализатора.';
+      document.getElementById('resultsText').textContent = msg;
+    }
+
+    function exitToMenu() {
+      document.getElementById('quizScreen').classList.remove('active');
+      document.getElementById('resultsScreen').classList.remove('active');
+      document.getElementById('selectScreen').classList.add('active');
+      setMode('ticket');
+    }
+
+    document.addEventListener('keydown', e => {
+      if (!document.getElementById('quizScreen').classList.contains('active')) return;
+      if (e.key >= '1' && e.key <= '5' && !isAnswered) {
+        const els = document.querySelectorAll('#optionsList .option-item');
+        const idx = Number(e.key) - 1;
+        if (els[idx]) els[idx].click();
+      } else if (e.key === 'Enter') {
+        const btn = document.getElementById('actionBtn');
+        if (!btn.disabled) btn.click();
+      }
+    });
+
+    window.onload = function() {
+      upStats();
+      renderTicketGrid();
+      checkAccess();
+    };
+  </script>
+</body>
+</html>
